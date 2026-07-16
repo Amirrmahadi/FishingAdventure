@@ -1,0 +1,2874 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full select-none">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <title>Fishing Adventure</title>
+    <!-- Tailwind CSS (Direct secure CDN deployment) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght=500;700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            overscroll-behavior-y: contain;
+            overflow: hidden;
+            background-color: #0b1528;
+            touch-action: manipulation;
+        }
+        
+        .title-font {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        /* Safe scrollbars for high-density overlay panels */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.5);
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.8);
+        }
+
+        /* Sky cloud float animations */
+        @keyframes float-cloud {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(110vw); }
+        }
+        .cloud-animate-1 { animation: float-cloud 45s linear infinite; }
+        .cloud-animate-2 { animation: float-cloud 60s linear infinite; animation-delay: -15s; }
+        .cloud-animate-3 { animation: float-cloud 80s linear infinite; animation-delay: -30s; }
+
+        /* Dynamic flash pulse modifiers */
+        @keyframes pulse-fast {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.05); }
+        }
+        .animate-pulse-fast {
+            animation: pulse-fast 0.6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="h-full w-full select-none text-slate-100 flex items-center justify-center">
+
+    <!-- Viewport Container: Absolute bounds lock for multi-screen orientation safety -->
+    <div id="viewport-container" class="fixed inset-0 w-full h-full flex items-center justify-center overflow-hidden touch-none">
+        
+        <!-- MAIN CANVAS GRAPHICS ENGINE (Layer Zero) -->
+        <canvas id="gameCanvas" class="absolute inset-0 w-full h-full block z-0"></canvas>
+
+        <!-- SKY CLOUDS BACKGROUND LAYER -->
+        <div class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden z-10">
+            <svg class="absolute top-[8%] left-0 w-24 h-12 text-white/10 cloud-animate-1" viewBox="0 0 100 50" fill="currentColor">
+                <path d="M 20 40 A 15 15 0 0 1 50 40 A 20 20 0 0 1 90 40 A 10 10 0 0 1 80 50 L 20 50 Z"/>
+            </svg>
+            <svg class="absolute top-[15%] left-0 w-36 h-16 text-white/10 cloud-animate-2" viewBox="0 0 100 50" fill="currentColor">
+                <path d="M 15 35 A 12 12 0 0 1 40 30 A 18 18 0 0 1 80 35 A 12 12 0 0 1 95 45 L 5 45 Z"/>
+            </svg>
+            <svg class="absolute top-[4%] left-0 w-32 h-14 text-white/5 cloud-animate-3" viewBox="0 0 100 50" fill="currentColor">
+                <path d="M 10 30 A 10 10 0 0 1 35 25 A 22 22 0 0 1 75 30 A 15 15 0 0 1 90 45 L 10 45 Z"/>
+            </svg>
+        </div>
+
+        <!-- ACTIVE HUD PLAYING INTERFACE -->
+        <div id="hud-overlay" class="absolute inset-0 w-full h-full flex flex-col justify-between p-4 pointer-events-none z-10 hidden">
+            
+            <!-- HUD Stats Headers -->
+            <div class="w-full flex justify-between items-start gap-4 pointer-events-auto">
+                <!-- Level Indicator -->
+                <div class="bg-slate-900/85 backdrop-blur-md rounded-2xl p-3 border border-sky-500/20 shadow-xl max-w-[200px] md:max-w-xs flex-1">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <div class="bg-gradient-to-tr from-sky-500 to-indigo-500 rounded-lg px-2.5 py-0.5 text-xs font-bold uppercase title-font shadow">
+                            Lv <span id="hud-level">1</span>
+                        </div>
+                        <span class="text-xs text-sky-200/80 font-bold" id="hud-level-title">Beginner Angler</span>
+                    </div>
+                    <!-- Experience Track -->
+                    <div class="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800 flex items-center p-[1px]">
+                        <div id="hud-xp-bar" class="bg-gradient-to-r from-sky-400 to-indigo-500 h-full rounded-full transition-all duration-300" style="width: 10%;"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-1 text-[10px] text-slate-400">
+                        <span id="hud-xp-text">0 / 100 XP</span>
+                    </div>
+                </div>
+
+                <!-- Wallet and Gear indicators -->
+                <div class="flex flex-col items-end gap-2">
+                    <div class="bg-slate-900/85 backdrop-blur-md rounded-2xl px-4 py-2 border border-yellow-500/20 shadow-xl flex items-center gap-2">
+                        <svg class="w-5 h-5 text-yellow-400 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="animation-duration: 3s">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span class="text-yellow-400 font-bold text-lg md:text-xl title-font tracking-wide" id="hud-coins">0</span>
+                    </div>
+
+                    <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-2.5 py-1 text-right max-w-[160px]">
+                        <p class="text-[9px] uppercase tracking-wider text-slate-400/80 font-bold">Rod &amp; Bait</p>
+                        <p class="text-xs font-bold text-sky-300 truncate" id="hud-rod-name">Basic Rod</p>
+                        <p class="text-[10px] text-emerald-400 truncate" id="hud-bait-name">Bait: Worm</p>
+                    </div>
+
+                    <button id="hud-menu-btn" class="bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/60 rounded-xl px-3 py-1.5 text-xs font-bold transition flex items-center gap-1 shadow-lg cursor-pointer pointer-events-auto">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                        Menu
+                    </button>
+                </div>
+            </div>
+
+            <!-- LOWER GAMEPLAY CONTROL HUB (Meters & Buttons) -->
+            <div class="w-full flex flex-col items-center gap-4 mt-auto">
+                <div class="w-full max-w-sm flex flex-col items-center pointer-events-auto">
+                    
+                    <!-- Casting Power Track -->
+                    <div id="casting-meter-container" class="w-full bg-slate-900/95 backdrop-blur-md p-3 rounded-2xl border border-sky-400/30 shadow-2xl hidden">
+                        <div class="text-center text-xs font-bold text-sky-200 uppercase tracking-widest mb-1.5 flex items-center justify-center gap-1.5">
+                            <span class="inline-block w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+                            Casting Strength
+                        </div>
+                        <div class="relative bg-slate-950 h-5 w-full rounded-xl overflow-hidden border border-slate-800 p-[2px] flex items-center">
+                            <div id="casting-meter-fill" class="bg-gradient-to-r from-emerald-400 via-yellow-400 to-rose-500 h-full rounded-lg transition-all duration-[40ms]" style="width: 0%;"></div>
+                            <div class="absolute inset-y-0 left-[75%] w-[3px] bg-white shadow-xl"></div>
+                        </div>
+                        <div class="flex justify-between items-center mt-1.5 text-[9px] text-slate-400/95">
+                            <span>Short Drop</span>
+                            <span class="text-sky-300 font-bold">PERFECT (75%)</span>
+                            <span>Max Launch</span>
+                        </div>
+                    </div>
+
+                    <!-- Line Tension Reel Game Track -->
+                    <div id="reel-meter-container" class="w-full bg-slate-900/95 backdrop-blur-md p-3 rounded-2xl border border-rose-500/20 shadow-2xl hidden">
+                        <div class="text-center text-xs font-bold text-rose-300 uppercase tracking-wider mb-2 flex items-center justify-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-rose-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="animation-duration: 4s"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /></svg>
+                            Line Tension Meter
+                        </div>
+                        
+                        <div class="relative bg-slate-950 h-6 w-full rounded-xl overflow-hidden border border-slate-800 p-[1px] flex items-center">
+                            <div class="absolute inset-y-0 left-[30%] right-[25%] bg-emerald-500/20 border-x border-emerald-400/40"></div>
+                            <div id="tension-meter-pin" class="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border border-rose-500 rounded-full shadow-lg z-10 transition-all duration-[30ms] flex items-center justify-center" style="left: 50%;">
+                                <div class="w-1.5 h-1.5 bg-rose-500 rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <div class="w-full bg-slate-950 rounded-full h-1.5 mt-2 overflow-hidden border border-slate-800/50">
+                            <div id="reel-progress-fill" class="bg-gradient-to-r from-sky-400 to-emerald-400 h-full rounded-full transition-all duration-[60ms]" style="width: 0%;"></div>
+                        </div>
+
+                        <div class="flex justify-between items-center mt-1.5 text-[10px] text-slate-400">
+                            <span class="text-rose-400 font-bold">Escapes (Low)</span>
+                            <span id="tension-warning-msg" class="text-emerald-400 font-bold uppercase tracking-wider animate-pulse">TAP REEL!</span>
+                            <span class="text-rose-400 font-bold">Snaps (High)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Master Controller Button Trigger -->
+                <div class="w-full max-w-sm flex justify-center pb-2 pointer-events-auto">
+                    <button id="master-action-btn" class="w-full max-w-[280px] h-16 md:h-18 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 active:scale-95 text-white text-lg font-bold uppercase rounded-2xl shadow-[0_10px_25px_rgba(56,189,248,0.4)] border border-sky-400/30 transition-transform flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                        <span id="master-action-label">CAST LINE</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN MENU OVERLAY (LOBBY ENGINE - Layer 20) -->
+        <div id="menu-overlay" class="absolute inset-0 w-full h-full bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto z-20">
+            
+            <div id="main-menu" class="w-full max-w-md bg-slate-900/90 rounded-3xl p-6 md:p-8 border border-sky-500/20 shadow-2xl flex flex-col gap-5 text-center">
+                <div>
+                    <h1 class="text-3xl md:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-teal-300 to-indigo-400 title-font tracking-wide drop-shadow-lg">
+                        FISHING
+                    </h1>
+                    <p class="text-xs md:text-sm uppercase tracking-[0.2em] text-sky-400 font-bold mt-1">Adventure Odyssey</p>
+                </div>
+
+                <!-- MODERNIZED HOLOGRAPHIC LOBBY ICON -->
+                <div class="w-full flex justify-center py-1">
+                    <div class="w-28 h-28 bg-gradient-to-tr from-slate-950 via-slate-900 to-indigo-950 rounded-full flex items-center justify-center shadow-[0_0_25px_rgba(56,189,248,0.3)] relative border border-sky-500/40">
+                        <!-- Rotating decorative ring -->
+                        <div class="absolute inset-1.5 rounded-full border border-dashed border-sky-400/30 animate-spin" style="animation-duration: 20s"></div>
+                        <!-- Shiny water waves in BG -->
+                        <svg class="absolute bottom-3 w-16 h-6 text-sky-400/10" viewBox="0 0 100 30" fill="currentColor">
+                            <path d="M0,15 Q25,5 50,15 T100,15 L100,30 L0,30 Z"/>
+                        </svg>
+                        <!-- Jumping glowing fish and hook SVG -->
+                        <svg class="w-16 h-16 text-sky-400 drop-shadow-[0_0_12px_rgba(56,189,248,0.7)] z-10 animate-bounce" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation-duration: 3s">
+                            <!-- Glowing Hook -->
+                            <path d="M 40 25 L 40 60 C 40 75 60 75 60 60 L 60 55 L 54 50" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                            <!-- Jumping Fish -->
+                            <path d="M15,62 C25,35 55,30 85,50 C65,40 40,43 25,62" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+                            <!-- Fins -->
+                            <path d="M42,35 C38,22 28,27 28,27" fill="none" stroke="#818cf8" stroke-width="3" />
+                            <circle cx="70" cy="46" r="3.5" fill="#f43f5e" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <button id="menu-play-btn" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 rounded-2xl font-bold uppercase text-base tracking-wide shadow-lg hover:shadow-emerald-500/20 active:scale-98 transition cursor-pointer">
+                        Start Fishing
+                    </button>
+                    <button id="menu-shop-btn" class="w-full py-3 bg-slate-800 hover:bg-slate-700/90 rounded-2xl text-slate-100 border border-slate-700 font-bold uppercase text-xs tracking-wider hover:border-sky-500/30 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                        Bait &amp; Rod Upgrades
+                    </button>
+                    <button id="menu-journal-btn" class="w-full py-3 bg-slate-800 hover:bg-slate-700/90 rounded-2xl text-slate-100 border border-slate-700 font-bold uppercase text-xs tracking-wider hover:border-sky-500/30 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                        Angler's Logbook
+                    </button>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="menu-settings-btn" class="py-2.5 bg-slate-850 hover:bg-slate-800 rounded-xl text-[10px] font-bold uppercase text-slate-300 border border-slate-850 hover:border-slate-700 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /></svg>
+                            Settings
+                        </button>
+                        <button id="menu-reset-btn" class="py-2.5 bg-rose-950/40 hover:bg-rose-900/40 border border-rose-950 rounded-xl text-[10px] font-bold uppercase text-rose-300 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            Reset Data
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-1 mt-1 border-t border-slate-800 pt-3">
+                    <p class="text-[10px] text-slate-500 font-bold" id="main-menu-stats">Registered Catch Total: 0 fish</p>
+                    <p class="text-[9px] text-slate-500/80 font-semibold tracking-widest uppercase">Created by: Amirrde</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- UPGRADE MERCHANT SHOP OVERLAY (Layer 30) -->
+        <div id="shop-overlay" class="absolute inset-0 w-full h-full bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 z-30 hidden">
+            <div class="w-full max-w-xl bg-slate-900 rounded-3xl border border-sky-500/20 shadow-2xl flex flex-col max-h-[90vh]">
+                
+                <!-- Shop Header -->
+                <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-gradient-to-b from-slate-900 to-slate-950 rounded-t-3xl">
+                    <div>
+                        <h2 class="text-2xl title-font text-sky-400">Merchant Store</h2>
+                        <p class="text-xs text-slate-400">Upgrade to mythical rods or premium, specialized baits</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="bg-slate-950 px-3 py-1.5 rounded-xl border border-yellow-500/30 text-yellow-400 font-bold text-sm flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span id="shop-coins">0</span>
+                        </div>
+                        <button id="shop-close-btn" class="bg-slate-800 hover:bg-slate-700 p-2 rounded-xl text-slate-300 transition cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex border-b border-slate-800 bg-slate-950/40">
+                    <button id="shop-tab-rods" class="flex-1 py-3 text-center border-b-2 border-sky-400 text-sky-400 font-bold text-sm transition cursor-pointer">
+                        Fishing Rods
+                    </button>
+                    <button id="shop-tab-baits" class="flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 font-bold text-sm hover:text-slate-200 transition cursor-pointer">
+                        Angler Bait
+                    </button>
+                </div>
+
+                <!-- Scroll Contents -->
+                <div class="p-6 overflow-y-auto custom-scroll flex-1 bg-slate-950/10">
+                    <div id="shop-rods-panel" class="flex flex-col gap-4">
+                        <!-- Populated via script -->
+                    </div>
+                    <div id="shop-baits-panel" class="flex flex-col gap-4 hidden">
+                        <!-- Populated via script -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOGBOOK JOURNAL OVERLAY (Layer 30) -->
+        <div id="journal-overlay" class="absolute inset-0 w-full h-full bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 z-30 hidden">
+            <div class="w-full max-w-xl bg-slate-900 rounded-3xl border border-emerald-500/20 shadow-2xl flex flex-col max-h-[90vh]">
+                
+                <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-gradient-to-b from-slate-900 to-slate-950 rounded-t-3xl">
+                    <div>
+                        <h2 class="text-2xl title-font text-emerald-400">Angler's Logbook</h2>
+                        <p class="text-xs text-slate-400">Review your unlocked species and biggest catches</p>
+                    </div>
+                    <button id="journal-close-btn" class="bg-slate-800 hover:bg-slate-700 p-2 rounded-xl text-slate-300 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <div class="p-4 bg-slate-950/50 border-b border-slate-800 flex justify-between items-center text-xs text-slate-400">
+                    <span>Journal Completion Rate: <strong class="text-emerald-400" id="journal-completion">0%</strong></span>
+                    <span>Species Recorded: <strong class="text-sky-400" id="journal-count">0 / 50</strong></span>
+                </div>
+
+                <div class="p-6 overflow-y-auto custom-scroll flex-1 flex flex-col gap-4 bg-slate-950/10" id="journal-list">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME SETTINGS OVERLAY (Layer 30) -->
+        <div id="settings-overlay" class="absolute inset-0 w-full h-full bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 z-30 hidden">
+            <div class="w-full max-w-sm bg-slate-900 rounded-3xl p-6 border border-slate-800 shadow-2xl flex flex-col gap-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl title-font text-sky-400">Game Settings</h2>
+                    <button id="settings-close-btn" class="bg-slate-800 hover:bg-slate-700 p-1.5 rounded-lg text-slate-300 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <div class="flex flex-col gap-4">
+                    <div class="flex items-center justify-between p-3 bg-slate-950/50 rounded-xl border border-slate-800">
+                        <div>
+                            <p class="text-sm font-bold">Sound Effects (SFX)</p>
+                            <p class="text-[10px] text-slate-500">Synthesized Web Audio Engine</p>
+                        </div>
+                        <button id="toggle-sfx-btn" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold uppercase rounded-lg transition cursor-pointer">
+                            ON
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between p-3 bg-slate-950/50 rounded-xl border border-slate-800">
+                        <div>
+                            <p class="text-sm font-bold">Ambient Sound</p>
+                            <p class="text-[10px] text-slate-500">Play breeze wave humming notes</p>
+                        </div>
+                        <button id="toggle-music-btn" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold uppercase rounded-lg transition cursor-pointer">
+                            ON
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 text-[10px] text-slate-400 flex flex-col gap-1 font-mono">
+                        <p class="text-sky-400/80 font-bold text-xs mb-1 font-sans">System Diagnostics</p>
+                        <p>Storage Engine: <span class="text-emerald-400 font-bold">Safe Mode Active</span></p>
+                        <p>Device Ratio: <span id="diag-scale" class="text-slate-300">1.0</span></p>
+                    </div>
+                </div>
+
+                <button id="settings-exit-btn" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold uppercase rounded-xl transition cursor-pointer">
+                    Return to Lobby
+                </button>
+            </div>
+        </div>
+
+        <!-- REWARD CELEBRATION OVERLAY (Layer 40) -->
+        <div id="catch-reward-overlay" class="absolute inset-0 w-full h-full bg-slate-950/95 flex flex-col justify-start items-center p-4 overflow-y-auto custom-scroll z-40 hidden">
+            <div class="w-full max-w-sm bg-gradient-to-b from-slate-900 to-slate-950 rounded-3xl p-6 border-2 border-emerald-500 shadow-[0_0_50px_rgba(16,185,129,0.3)] text-center flex flex-col items-center gap-4 my-auto relative">
+                
+                <div class="w-16 h-16 bg-gradient-to-br from-yellow-400 to-amber-600 rounded-full flex items-center justify-center shadow-lg border-2 border-yellow-300">
+                    <svg class="w-9 h-9 text-yellow-100 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm0 0h4m-4 0H8m12 1a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+
+                <div class="space-y-1">
+                    <h2 class="text-3xl title-font text-emerald-400 uppercase tracking-wide animate-bounce" style="animation-duration: 2s">Excellent Catch!</h2>
+                    <p class="text-xs text-sky-300 font-bold tracking-wider" id="reward-rarity">EPIC SPECIES</p>
+                </div>
+
+                <div class="w-full bg-slate-950/80 rounded-2xl p-4 border border-slate-800 shadow-inner flex flex-col items-center gap-2 relative overflow-hidden">
+                    <div id="reward-fish-icon-container" class="w-20 h-20 text-emerald-400 flex items-center justify-center">
+                        <!-- Custom svg icon injected dynamically -->
+                    </div>
+                    <div>
+                        <h3 class="text-xl title-font text-white" id="reward-fish-name">Bluegill</h3>
+                        <p class="text-xs text-slate-400">Caught Weight: <span class="text-slate-200 font-bold" id="reward-fish-size">14.5 kg</span></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 w-full">
+                    <div class="bg-slate-950 rounded-xl p-2 border border-yellow-500/20 text-center">
+                        <p class="text-[10px] text-yellow-400/80 uppercase font-bold tracking-widest">Coins Reward</p>
+                        <p class="text-lg font-bold text-yellow-400 title-font" id="reward-coins">+0</p>
+                    </div>
+                    <div class="bg-slate-950 rounded-xl p-2 border border-sky-500/20 text-center">
+                        <p class="text-[10px] text-sky-400/80 uppercase font-bold tracking-widest">XP Gained</p>
+                        <p class="text-lg font-bold text-sky-400 title-font" id="reward-xp">+0 XP</p>
+                    </div>
+                </div>
+
+                <div id="reward-levelup-alert" class="w-full bg-gradient-to-r from-indigo-600 to-pink-600 rounded-xl p-2 border border-pink-400 animate-pulse hidden">
+                    <p class="text-xs font-bold text-white uppercase tracking-widest">Level Up Completed!</p>
+                    <p class="text-[10px] text-pink-200">New rods, baits, and fish multipliers are unlocked!</p>
+                </div>
+
+                <button id="reward-claim-btn" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 rounded-2xl text-slate-950 font-bold uppercase text-sm tracking-widest shadow-xl hover:shadow-emerald-500/10 active:scale-95 transition mt-2 cursor-pointer">
+                    Accept Rewards
+                </button>
+            </div>
+        </div>
+
+        <!-- CUSTOM SAFETY RESET CONFIRM DIALOG (Layer 50) -->
+        <div id="confirm-dialog" class="absolute inset-0 w-full h-full bg-slate-950/95 flex items-center justify-center p-4 z-50 hidden">
+            <div class="w-full max-w-sm bg-slate-900 rounded-3xl p-6 border border-rose-500/30 shadow-2xl text-center flex flex-col items-center gap-4">
+                <div class="w-12 h-12 bg-rose-500/15 border border-rose-500/30 rounded-full flex items-center justify-center text-rose-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                </div>
+                <div>
+                    <h3 class="text-lg title-font text-rose-400 font-bold">Reset Game Progress?</h3>
+                    <p class="text-xs text-slate-400 mt-1">This will permanently delete your coin balance, unlocked fishing equipment, and logbook entries.</p>
+                </div>
+                <div class="flex gap-3 w-full mt-2">
+                    <button id="confirm-no-btn" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold uppercase text-xs rounded-xl transition cursor-pointer">
+                        No, Cancel
+                    </button>
+                    <button id="confirm-yes-btn" class="flex-1 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold uppercase text-xs rounded-xl transition cursor-pointer">
+                        Yes, Delete All
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /************************************************************************
+         * SECURE SANDBOX CLIENT STORAGE WRAPPER
+         ************************************************************************/
+        const SafeStorage = {
+            getItem(key) {
+                try {
+                    return localStorage.getItem(key);
+                } catch (e) {
+                    return null; // Silent sandbox fallback
+                }
+            },
+            setItem(key, value) {
+                try {
+                    localStorage.setItem(key, value);
+                } catch (e) {}
+            },
+            removeItem(key) {
+                try {
+                    localStorage.removeItem(key);
+                } catch (e) {}
+            }
+        };
+
+        /************************************************************************
+         * SYNTHESIZED PROCEDURAL AUDIO CONTEXT GENERATOR
+         ************************************************************************/
+        class AudioSynthEngine {
+            constructor() {
+                this.ctx = null;
+                this.sfxEnabled = true;
+                this.musicEnabled = true;
+                this.ambientWaveNode = null;
+            }
+
+            init() {
+                if (this.ctx) return;
+                try {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn("Audio Synthesis Engine failed to load context:", e);
+                }
+            }
+
+            ensureCtx() {
+                this.init();
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            }
+
+            playClick() {
+                try {
+                    if (!this.sfxEnabled) return;
+                    this.ensureCtx();
+                    if (!this.ctx) return;
+
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, this.ctx.currentTime + 0.1);
+                    
+                    gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.1);
+                } catch (e) {}
+            }
+
+            playCast() {
+                try {
+                    if (!this.sfxEnabled) return;
+                    this.ensureCtx();
+                    if (!this.ctx) return;
+
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.35);
+
+                    gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.35);
+                } catch (e) {}
+            }
+
+            playSplash() {
+                try {
+                    if (!this.sfxEnabled) return;
+                    this.ensureCtx();
+                    if (!this.ctx) return;
+
+                    const bufferSize = this.ctx.sampleRate * 0.4;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(300, this.ctx.currentTime);
+                    filter.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.4);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.4);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start();
+                } catch (e) {}
+            }
+
+            playBite() {
+                try {
+                    if (!this.sfxEnabled) return;
+                    this.ensureCtx();
+                    if (!this.ctx) return;
+
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                    osc.frequency.setValueAtTime(300, this.ctx.currentTime + 0.08);
+
+                    gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.2);
+                } catch (e) {}
+            }
+
+            playSuccess() {
+                try {
+                    if (!this.sfxEnabled) return;
+                    this.ensureCtx();
+                    if (!this.ctx) return;
+
+                    const t = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // C Major scale sweep
+                    
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, t + (idx * 0.12));
+                        
+                        gain.gain.setValueAtTime(0, t);
+                        gain.gain.linearRampToValueAtTime(0.08, t + (idx * 0.12) + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + (idx * 0.12) + 0.4);
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t + (idx * 0.12));
+                        osc.stop(t + (idx * 0.12) + 0.4);
+                    });
+                } catch (e) {}
+            }
+
+            playCoin() {
+                try {
+                    if (!this.sfxEnabled) return;
+                    this.ensureCtx();
+                    if (!this.ctx) return;
+
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, this.ctx.currentTime);
+                    osc.frequency.setValueAtTime(1318.51, this.ctx.currentTime + 0.08);
+
+                    gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.35);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.35);
+                } catch (e) {}
+            }
+
+            startAmbientWave() {
+                try {
+                    if (!this.musicEnabled) return;
+                    this.ensureCtx();
+                    if (!this.ctx || this.ambientWaveNode) return;
+
+                    const osc1 = this.ctx.createOscillator();
+                    const osc2 = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc1.type = 'sine';
+                    osc1.frequency.value = 1.2;
+                    
+                    osc2.type = 'sine';
+                    osc2.frequency.value = 90;
+
+                    gain.gain.value = 0.015;
+
+                    osc1.connect(osc2.frequency);
+                    osc2.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc2.start();
+                    this.ambientWaveNode = { osc1, osc2, gain };
+                } catch (e) {}
+            }
+
+            stopAmbientWave() {
+                try {
+                    if (this.ambientWaveNode) {
+                        this.ambientWaveNode.osc1.stop();
+                        this.ambientWaveNode.osc2.stop();
+                        this.ambientWaveNode = null;
+                    }
+                } catch (e) {}
+            }
+        }
+
+        const Sound = new AudioSynthEngine();
+
+        /************************************************************************
+         * ENTITY MODELS & GRAPHICS CLASS DEFINITIONS
+         ************************************************************************/
+        class Ripple {
+            constructor(x, y, color = "rgba(56, 189, 248, 0.4)", maxRadius = 35) {
+                this.x = x;
+                this.y = y;
+                this.radius = 1;
+                this.maxRadius = maxRadius;
+                this.color = color;
+                this.alpha = 1.0;
+                this.dead = false;
+            }
+
+            update() {
+                this.radius += 0.8;
+                this.alpha = 1 - (this.radius / this.maxRadius);
+                if (this.radius >= this.maxRadius) {
+                    this.dead = true;
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.strokeStyle = this.color;
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y, this.radius * 1.5, this.radius * 0.6, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        class Leaf {
+            constructor(w, h) {
+                this.reset(w, h);
+                this.y = Math.random() * h * 0.4 + h * 0.55;
+            }
+
+            reset(w, h) {
+                this.x = -20;
+                this.y = Math.random() * h * 0.35 + h * 0.6;
+                this.speed = Math.random() * 0.6 + 0.3;
+                this.angle = Math.random() * Math.PI * 2;
+                this.rotSpeed = Math.random() * 0.02 - 0.01;
+                this.scale = Math.random() * 6 + 5;
+            }
+
+            update(w, h) {
+                this.x += this.speed;
+                this.angle += this.rotSpeed;
+                if (this.x > w + 20) {
+                    this.reset(w, h);
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.fillStyle = "rgba(34, 197, 94, 0.5)";
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.scale, this.scale * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Bubble {
+            constructor(w, h) {
+                this.x = Math.random() * w;
+                this.y = h + 10;
+                this.speed = Math.random() * 0.5 + 0.3;
+                this.radius = Math.random() * 3 + 1.5;
+                this.osc = Math.random() * 100;
+            }
+
+            update(h) {
+                this.y -= this.speed;
+                this.osc += 0.05;
+                this.x += Math.sin(this.osc) * 0.15;
+                if (this.y < h * 0.55) {
+                    this.y = h + 10;
+                    this.x = Math.random() * window.innerWidth;
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.strokeStyle = "rgba(186, 230, 253, 0.25)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        class CanvasFish {
+            constructor(w, h) {
+                this.reset(w, h);
+                this.x = Math.random() * w;
+            }
+
+            reset(w, h) {
+                this.dir = Math.random() > 0.5 ? 1 : -1;
+                this.x = this.dir === 1 ? -60 : w + 60;
+                this.y = h * 0.65 + Math.random() * h * 0.3;
+                this.speed = (Math.random() * 0.5 + 0.3) * (Math.random() > 0.8 ? 1.8 : 1);
+                this.scale = Math.random() * 20 + 15;
+                this.color = Math.random() > 0.7 ? "rgba(56, 189, 248, 0.15)" : "rgba(30, 41, 59, 0.25)";
+                this.tailWag = Math.random() * 100;
+            }
+
+            update(w, h) {
+                this.x += this.speed * this.dir;
+                this.tailWag += 0.08;
+                if ((this.dir === 1 && this.x > w + 80) || (this.dir === -1 && this.x < -80)) {
+                    this.reset(w, h);
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.scale(this.dir, 1);
+                
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.scale, this.scale * 0.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const wagX = -this.scale;
+                const wagY = Math.sin(this.tailWag) * (this.scale * 0.25);
+                ctx.beginPath();
+                ctx.moveTo(wagX, wagY);
+                ctx.lineTo(wagX - this.scale * 0.5, wagY - this.scale * 0.3);
+                ctx.lineTo(wagX - this.scale * 0.5, wagY + this.scale * 0.3);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        class JumpFishAnimation {
+            constructor(startX, startY, endX, endY, color, callback) {
+                this.startX = startX;
+                this.startY = startY;
+                this.endX = endX;
+                this.endY = endY;
+                this.x = startX;
+                this.y = startY;
+                this.color = color;
+                this.callback = callback;
+                
+                this.progress = 0;
+                this.speed = 0.022;
+                this.height = Math.max(150, Math.abs(startY - endY) * 1.5);
+                this.angle = 0;
+                this.dead = false;
+            }
+
+            update() {
+                this.progress += this.speed;
+                if (this.progress >= 1.0) {
+                    this.progress = 1.0;
+                    this.dead = true;
+                    if (this.callback) this.callback();
+                }
+
+                this.x = this.startX + (this.endX - this.startX) * this.progress;
+                const baseHeight = this.startY + (this.endY - this.startY) * this.progress;
+                const arc = Math.sin(this.progress * Math.PI) * this.height;
+                this.y = baseHeight - arc;
+                
+                this.angle = Math.atan2((baseHeight - arc) - (this.startY - Math.sin((this.progress - 0.01) * Math.PI) * this.height), this.endX - this.startX) + Math.PI/2;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 18, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(-18, 0);
+                ctx.lineTo(-24, -6);
+                ctx.lineTo(-24, 6);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(8, -2, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        /************************************************************************
+         * STATIC SYSTEM DATABASES (50 Fish, 10 Rods, 15 Baits)
+         ************************************************************************/
+        const FISH_DATABASE = [
+            // --- COMMON (10 species) ---
+            { id: "minnow", name: "Common Minnow", rarity: "COMMON", minWeight: 0.1, maxWeight: 0.5, coinBase: 15, xpBase: 10, speed: 0.8, color: "#94a3b8" },
+            { id: "bluegill", name: "Bluegill", rarity: "COMMON", minWeight: 0.4, maxWeight: 1.5, coinBase: 25, xpBase: 15, speed: 1.1, color: "#38bdf8" },
+            { id: "perch", name: "Yellow Perch", rarity: "COMMON", minWeight: 0.3, maxWeight: 1.2, coinBase: 20, xpBase: 12, speed: 1.0, color: "#eab308" },
+            { id: "crappie", name: "Black Crappie", rarity: "COMMON", minWeight: 0.4, maxWeight: 1.8, coinBase: 28, xpBase: 16, speed: 0.9, color: "#4b5563" },
+            { id: "chub", name: "Creek Chub", rarity: "COMMON", minWeight: 0.1, maxWeight: 0.6, coinBase: 18, xpBase: 11, speed: 0.7, color: "#78716c" },
+            { id: "dace", name: "Rosyside Dace", rarity: "COMMON", minWeight: 0.1, maxWeight: 0.4, coinBase: 22, xpBase: 14, speed: 1.1, color: "#f43f5e" },
+            { id: "shiner", name: "Golden Shiner", rarity: "COMMON", minWeight: 0.2, maxWeight: 0.8, coinBase: 24, xpBase: 15, speed: 0.8, color: "#ca8a04" },
+            { id: "gudgeon", name: "River Gudgeon", rarity: "COMMON", minWeight: 0.15, maxWeight: 0.5, coinBase: 16, xpBase: 10, speed: 0.75, color: "#a8a29e" },
+            { id: "pumpkinseed", name: "Pumpkinseed", rarity: "COMMON", minWeight: 0.3, maxWeight: 1.3, coinBase: 26, xpBase: 17, speed: 1.15, color: "#10b981" },
+            { id: "bullhead", name: "Yellow Bullhead", rarity: "COMMON", minWeight: 0.5, maxWeight: 2.2, coinBase: 32, xpBase: 20, speed: 0.85, color: "#854d0e" },
+
+            // --- UNCOMMON (12 species) ---
+            { id: "carp", name: "Mirror Carp", rarity: "UNCOMMON", minWeight: 1.5, maxWeight: 5.0, coinBase: 45, xpBase: 25, speed: 0.7, color: "#d97706" },
+            { id: "catfish", name: "Channel Catfish", rarity: "UNCOMMON", minWeight: 2.0, maxWeight: 9.0, coinBase: 70, xpBase: 35, speed: 0.6, color: "#64748b" },
+            { id: "trout", name: "Rainbow Trout", rarity: "UNCOMMON", minWeight: 1.0, maxWeight: 4.5, coinBase: 55, xpBase: 30, speed: 1.2, color: "#f472b6" },
+            { id: "walleye", name: "Sander Walleye", rarity: "UNCOMMON", minWeight: 1.2, maxWeight: 6.0, coinBase: 65, xpBase: 32, speed: 1.0, color: "#b45309" },
+            { id: "grayling", name: "Arctic Grayling", rarity: "UNCOMMON", minWeight: 0.6, maxWeight: 2.5, coinBase: 50, xpBase: 28, speed: 1.3, color: "#818cf8" },
+            { id: "tench", name: "Golden Tench", rarity: "UNCOMMON", minWeight: 1.0, maxWeight: 3.8, coinBase: 48, xpBase: 26, speed: 0.75, color: "#eab308" },
+            { id: "charr", name: "Brook Charr", rarity: "UNCOMMON", minWeight: 0.8, maxWeight: 3.2, coinBase: 52, xpBase: 29, speed: 1.1, color: "#ef4444" },
+            { id: "rudd", name: "Common Rudd", rarity: "UNCOMMON", minWeight: 0.4, maxWeight: 2.0, coinBase: 38, xpBase: 22, speed: 1.0, color: "#dc2626" },
+            { id: "bream", name: "Silver Bream", rarity: "UNCOMMON", minWeight: 0.6, maxWeight: 3.0, coinBase: 42, xpBase: 24, speed: 0.8, color: "#a1a1aa" },
+            { id: "shad", name: "Gizzard Shad", rarity: "UNCOMMON", minWeight: 0.5, maxWeight: 2.5, coinBase: 40, xpBase: 23, speed: 1.15, color: "#94a3b8" },
+            { id: "whitefish", name: "Lake Whitefish", rarity: "UNCOMMON", minWeight: 1.0, maxWeight: 4.8, coinBase: 58, xpBase: 31, speed: 0.9, color: "#cbd5e1" },
+            { id: "sucker", name: "White Sucker", rarity: "UNCOMMON", minWeight: 0.8, maxWeight: 4.0, coinBase: 46, xpBase: 27, speed: 0.85, color: "#78716c" },
+
+            // --- RARE (12 species) ---
+            { id: "tilapia", name: "Nile Tilapia", rarity: "RARE", minWeight: 1.0, maxWeight: 3.5, coinBase: 95, xpBase: 45, speed: 1.4, color: "#06b6d4" },
+            { id: "bass", name: "Largemouth Bass", rarity: "RARE", minWeight: 1.5, maxWeight: 7.5, coinBase: 120, xpBase: 60, speed: 1.6, color: "#059669" },
+            { id: "pike", name: "Northern Pike", rarity: "RARE", minWeight: 2.5, maxWeight: 12.0, coinBase: 140, xpBase: 70, speed: 1.5, color: "#15803d" },
+            { id: "salmon", name: "Chinook Salmon", rarity: "RARE", minWeight: 3.0, maxWeight: 15.0, coinBase: 160, xpBase: 80, speed: 1.7, color: "#fb7185" },
+            { id: "muskellunge", name: "Tiger Muskie", rarity: "RARE", minWeight: 3.5, maxWeight: 18.0, coinBase: 180, xpBase: 90, speed: 1.65, color: "#047857" },
+            { id: "barramundi", name: "Silver Barramundi", rarity: "RARE", minWeight: 2.0, maxWeight: 10.0, coinBase: 130, xpBase: 65, speed: 1.55, color: "#94a3b8" },
+            { id: "peacockbass", name: "Peacock Bass", rarity: "RARE", minWeight: 1.8, maxWeight: 8.0, coinBase: 150, xpBase: 75, speed: 1.75, color: "#eab308" },
+            { id: "burbot", name: "Eelpout Burbot", rarity: "RARE", minWeight: 1.5, maxWeight: 7.0, coinBase: 110, xpBase: 55, speed: 1.25, color: "#7c2d12" },
+            { id: "eel", name: "American Eel", rarity: "RARE", minWeight: 0.8, maxWeight: 4.0, coinBase: 105, xpBase: 50, speed: 1.35, color: "#334155" },
+            { id: "bowfin", name: "Mudfish Bowfin", rarity: "RARE", minWeight: 1.2, maxWeight: 6.5, coinBase: 115, xpBase: 58, speed: 1.45, color: "#1e293b" },
+            { id: "arapaima_juv", name: "Arapaima Juvenile", rarity: "RARE", minWeight: 4.0, maxWeight: 16.0, coinBase: 200, xpBase: 100, speed: 1.5, color: "#ec4899" },
+            { id: "paddlefish", name: "Spoonbill Paddlefish", rarity: "RARE", minWeight: 3.0, maxWeight: 14.0, coinBase: 170, xpBase: 85, speed: 1.3, color: "#475569" },
+
+            // --- EPIC (10 species) ---
+            { id: "koi", name: "Golden Koi", rarity: "EPIC", minWeight: 3.0, maxWeight: 12.0, coinBase: 250, xpBase: 120, speed: 1.5, color: "#fb923c" },
+            { id: "sturgeon", name: "Lake Sturgeon", rarity: "EPIC", minWeight: 10.0, maxWeight: 45.0, coinBase: 350, xpBase: 180, speed: 1.1, color: "#475569" },
+            { id: "alligatorgar", name: "Alligator Gar", rarity: "EPIC", minWeight: 8.0, maxWeight: 35.0, coinBase: 320, xpBase: 160, speed: 1.3, color: "#166534" },
+            { id: "plat_catfish", name: "Platinum Catfish", rarity: "EPIC", minWeight: 5.0, maxWeight: 22.0, coinBase: 380, xpBase: 190, speed: 1.2, color: "#f8fafc" },
+            { id: "red_koi", name: "Kohaku Koi", rarity: "EPIC", minWeight: 3.5, maxWeight: 14.0, coinBase: 280, xpBase: 140, speed: 1.4, color: "#dc2626" },
+            { id: "butterfly_koi", name: "Butterfly Koi", rarity: "EPIC", minWeight: 2.5, maxWeight: 10.0, coinBase: 300, xpBase: 150, speed: 1.6, color: "#f472b6" },
+            { id: "blue_discus", name: "Royal Blue Discus", rarity: "EPIC", minWeight: 0.5, maxWeight: 2.5, coinBase: 270, xpBase: 130, speed: 1.55, color: "#2563eb" },
+            { id: "ghost_carp", name: "Ghost Carp", rarity: "EPIC", minWeight: 4.0, maxWeight: 18.0, coinBase: 290, xpBase: 145, speed: 1.35, color: "#6b7280" },
+            { id: "electric_eel", name: "Volt Electric Eel", rarity: "EPIC", minWeight: 3.0, maxWeight: 15.0, coinBase: 340, xpBase: 170, speed: 1.7, color: "#eab308" },
+            { id: "snakehead", name: "Giant Snakehead", rarity: "EPIC", minWeight: 5.0, maxWeight: 20.0, coinBase: 310, xpBase: 155, speed: 1.65, color: "#14532d" },
+
+            // --- LEGENDARY (6 species) ---
+            { id: "dragon", name: "Legendary Dragon Fish", rarity: "LEGENDARY", minWeight: 8.0, maxWeight: 28.0, coinBase: 650, xpBase: 350, speed: 2.1, color: "#ec4899" },
+            { id: "leviathan", name: "Ancient Lake Leviathan", rarity: "LEGENDARY", minWeight: 20.0, maxWeight: 80.0, coinBase: 950, xpBase: 500, speed: 2.2, color: "#1d4ed8" },
+            { id: "nebula_trout", name: "Cosmic Nebula Trout", rarity: "LEGENDARY", minWeight: 5.0, maxWeight: 25.0, coinBase: 800, xpBase: 420, speed: 1.9, color: "#a855f7" },
+            { id: "phoenix_bass", name: "Phoenix Fire Bass", rarity: "LEGENDARY", minWeight: 6.0, maxWeight: 30.0, coinBase: 850, xpBase: 450, speed: 2.0, color: "#f97316" },
+            { id: "abyssal_eel", name: "Abyssal Shadow Eel", rarity: "LEGENDARY", minWeight: 12.0, maxWeight: 50.0, coinBase: 900, xpBase: 480, speed: 2.15, color: "#030712" },
+            { id: "emperor_koi", name: "Jade Emperor Koi", rarity: "LEGENDARY", minWeight: 8.0, maxWeight: 32.0, coinBase: 1000, xpBase: 550, speed: 1.8, color: "#10b981" }
+        ];
+
+        const FISHING_RODS = [
+            { id: 0, name: "Basic Starter Rod", rarity: "Common", cost: 0, castMax: 200, tensionTolerance: 0.10, reelRate: 0.08, rareChanceBonus: 0.0, color: "#94a3b8", thickness: 3.5, glow: null, ornament: false },
+            { id: 1, name: "Wooden Whip", rarity: "Common", cost: 80, castMax: 230, tensionTolerance: 0.12, reelRate: 0.10, rareChanceBonus: 0.03, color: "#b45309", thickness: 4, glow: null, ornament: false },
+            { id: 2, name: "Bamboo Pointer", rarity: "Uncommon", cost: 180, castMax: 260, tensionTolerance: 0.15, reelRate: 0.12, rareChanceBonus: 0.06, color: "#166534", thickness: 4.5, glow: null, ornament: "bamboo" },
+            { id: 3, name: "Fiberglass Classic", rarity: "Uncommon", cost: 300, castMax: 290, tensionTolerance: 0.18, reelRate: 0.14, rareChanceBonus: 0.10, color: "#0284c7", thickness: 4, glow: null, ornament: false },
+            { id: 4, name: "Carbon Fiber Pro", rarity: "Rare", cost: 480, castMax: 320, tensionTolerance: 0.22, reelRate: 0.16, rareChanceBonus: 0.14, color: "#334155", thickness: 4, glow: "#38bdf8", ornament: false },
+            { id: 5, name: "Neon Striker", rarity: "Rare", cost: 700, castMax: 350, tensionTolerance: 0.25, reelRate: 0.18, rareChanceBonus: 0.18, color: "#c084fc", thickness: 4.2, glow: "#a855f7", ornament: false },
+            { id: 6, name: "Titanium Master", rarity: "Epic", cost: 980, castMax: 380, tensionTolerance: 0.28, reelRate: 0.20, rareChanceBonus: 0.22, color: "#94a3b8", thickness: 5, glow: null, ornament: false },
+            { id: 7, name: "Professional Angler", rarity: "Epic", cost: 1350, castMax: 410, tensionTolerance: 0.32, reelRate: 0.23, rareChanceBonus: 0.28, color: "#10b981", thickness: 4.5, glow: "#a7f3d0", ornament: "gold_tip" },
+            { id: 8, name: "Legendary Triton Rod", rarity: "Legendary", cost: 2000, castMax: 460, tensionTolerance: 0.38, reelRate: 0.27, rareChanceBonus: 0.36, color: "#db2777", thickness: 5, glow: "#fbcfe8", ornament: "pearl" },
+            { id: 9, name: "Mythic Poseidon Trident", rarity: "Mythic", cost: 3500, castMax: 550, tensionTolerance: 0.46, reelRate: 0.33, rareChanceBonus: 0.50, color: "#fbbf24", thickness: 5.5, glow: "#fde047", ornament: "trident" }
+        ];
+
+        const BAIT_TYPES = [
+            { id: "worm", name: "Garden Worm", cost: 0, attractionFactor: 1.0, epicBonus: 0.0, description: "Basic starter wriggler. Ideal for Common fish." },
+            { id: "corn", name: "Sweet Corn Kernel", cost: 15, attractionFactor: 1.15, epicBonus: 0.02, description: "Bright yellow kernel. Great for Trout & Carp." },
+            { id: "shrimp", name: "Sweetwater Shrimp", cost: 25, attractionFactor: 1.3, epicBonus: 0.05, description: "Delectable scent that attracts Uncommon Catfish." },
+            { id: "bread", name: "Crushed Breadcrumbs", cost: 35, attractionFactor: 1.2, epicBonus: 0.10, description: "Floats beautifully. Perfect for Rare Carp & Tilapia." },
+            { id: "maggot", name: "Fleshy Maggot", cost: 45, attractionFactor: 1.35, epicBonus: 0.08, description: "Highly active. Irresistible to mid-tier lake fish." },
+            { id: "cheese", name: "Stinky Cheese Cube", cost: 55, attractionFactor: 1.4, epicBonus: 0.12, description: "Pungent odor profile. Extremely effective for giant Catfish." },
+            { id: "cricket", name: "Noisy Cricket", cost: 65, attractionFactor: 1.45, epicBonus: 0.15, description: "Creates surface vibration. Triggers active Bass." },
+            { id: "leech", name: "Muddy Leech", cost: 75, attractionFactor: 1.5, epicBonus: 0.18, description: "Slinky lake native. Highly sought by predatory Pike." },
+            { id: "lure", name: "Artificial Lure", cost: 90, attractionFactor: 1.6, epicBonus: 0.22, description: "Flashy target spinner designed for Rare predators." },
+            { id: "minnow_bait", name: "Live Minnow", cost: 110, attractionFactor: 1.7, epicBonus: 0.26, description: "Fresh dynamic prey bait. Perfect for Muskies and Trout." },
+            { id: "squid", name: "Glow Squid Chunk", cost: 130, attractionFactor: 1.8, epicBonus: 0.30, description: "Luminescent depth bait. Entices deep-water giants." },
+            { id: "caviar", name: "Royal Caviar Drop", cost: 160, attractionFactor: 1.9, epicBonus: 0.35, description: "Luxurious treats. Extremely appealing to Epic Sturgeon." },
+            { id: "golden", name: "Golden Nectar", cost: 200, attractionFactor: 2.1, epicBonus: 0.45, description: "Potent royal nectar. Drastically boosts Legendary chances." },
+            { id: "plasma", name: "Cyber Plasma Jelly", cost: 250, attractionFactor: 2.3, epicBonus: 0.55, description: "Glows with static charges. Attracts high-voltage eels." },
+            { id: "cosmic", name: "Cosmic Pellet", cost: 320, attractionFactor: 2.6, epicBonus: 0.70, description: "Stardust-infused core. Irresistible to mythical star fish." }
+        ];
+
+        // Custom Vector SVG representations for shop display card grids
+        const SHOP_VECTOR_ICONS = {
+            rod_0: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#475569" fill-opacity="0.15" stroke="#475569" stroke-opacity="0.4" stroke-width="1.5" />
+                    <line x1="12" y1="52" x2="52" y2="12" stroke="#475569" stroke-width="4.5" stroke-linecap="round" />
+                    <line x1="20" y1="44" x2="24" y2="40" stroke="#f59e0b" stroke-width="5" />
+                    <line x1="30" y1="34" x2="34" y2="30" stroke="#cbd5e1" stroke-width="5" />
+                </svg>
+            `,
+            rod_1: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#78350f" fill-opacity="0.15" stroke="#b45309" stroke-opacity="0.2" stroke-width="1.5" />
+                    <line x1="12" y1="52" x2="52" y2="12" stroke="#78350f" stroke-width="4.5" stroke-linecap="round" />
+                    <line x1="20" y1="44" x2="24" y2="40" stroke="#f59e0b" stroke-width="5" />
+                    <line x1="30" y1="34" x2="34" y2="30" stroke="#f59e0b" stroke-width="5" />
+                    <path d="M52 12 Q58 24 50 38" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="2 2" />
+                </svg>
+            `,
+            rod_2: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#15803d" fill-opacity="0.15" stroke="#15803d" stroke-opacity="0.2" stroke-width="1.5" />
+                    <line x1="12" y1="52" x2="52" y2="12" stroke="#166534" stroke-width="5" stroke-linecap="round" />
+                    <circle cx="20" cy="44" r="3" fill="#eab308" />
+                    <circle cx="32" cy="32" r="3" fill="#eab308" />
+                    <path d="M52 12 Q60 22 45 42" stroke="#86efac" stroke-width="1.5" />
+                </svg>
+            `,
+            rod_3: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#0284c7" fill-opacity="0.15" stroke="#0284c7" stroke-opacity="0.3" stroke-width="1.5" />
+                    <line x1="12" y1="52" x2="52" y2="12" stroke="#0369a1" stroke-width="5" stroke-linecap="round" />
+                    <line x1="18" y1="46" x2="22" y2="42" stroke="#38bdf8" stroke-width="5.5" />
+                    <path d="M52 12 Q64 30 40 48" stroke="#e0f2fe" stroke-width="1.5" />
+                </svg>
+            `,
+            rod_4: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#1e293b" fill-opacity="0.3" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1.5" />
+                    <line x1="8" y1="56" x2="56" y2="8" stroke="#475569" stroke-width="5" stroke-linecap="round" />
+                    <circle cx="20" cy="44" r="2.5" stroke="#38bdf8" stroke-width="2" fill="none" />
+                    <circle cx="32" cy="32" r="2.5" stroke="#38bdf8" stroke-width="2" fill="none" />
+                    <path d="M56 8 Q65 30 52 50" stroke="#38bdf8" stroke-width="1.2" />
+                </svg>
+            `,
+            rod_5: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#1e1b4b" fill-opacity="0.4" stroke="#a855f7" stroke-opacity="0.5" stroke-width="1.5" />
+                    <line x1="6" y1="58" x2="58" y2="6" stroke="#c084fc" stroke-width="5" stroke-linecap="round" />
+                    <circle cx="16" cy="48" r="3" fill="#a855f7" />
+                    <line x1="24" y1="40" x2="50" y2="14" stroke="#e9d5ff" stroke-width="1.5" stroke-dasharray="2 2" />
+                </svg>
+            `,
+            rod_6: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#0f172a" fill-opacity="0.4" stroke="#94a3b8" stroke-opacity="0.6" stroke-width="2" />
+                    <line x1="4" y1="60" x2="60" y2="4" stroke="#64748b" stroke-width="5.5" stroke-linecap="round" />
+                    <circle cx="18" cy="46" r="4.5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
+                </svg>
+            `,
+            rod_7: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#064e3b" fill-opacity="0.2" stroke="#10b981" stroke-opacity="0.5" stroke-width="1.5" />
+                    <line x1="6" y1="58" x2="58" y2="6" stroke="#10b981" stroke-width="5.5" stroke-linecap="round" />
+                    <circle cx="15" cy="49" r="6" fill="#10b981" stroke="#047857" stroke-width="1.5" />
+                    <path d="M58 6 C66 22 60 45 42 55" stroke="#a7f3d0" stroke-width="1.2" />
+                </svg>
+            `,
+            rod_8: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#db2777" fill-opacity="0.15" stroke="#ec4899" stroke-opacity="0.6" stroke-width="2" />
+                    <line x1="4" y1="60" x2="54" y2="10" stroke="#db2777" stroke-width="6" stroke-linecap="round" />
+                    <circle cx="21" cy="43" r="4" fill="#f43f5e" stroke="#ffffff" stroke-width="1" />
+                    <path d="M54 10 Q66 32 40 55" stroke="#fbcfe8" stroke-width="1.5" />
+                </svg>
+            `,
+            rod_9: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="28" fill="#312e81" fill-opacity="0.3" stroke="#f59e0b" stroke-opacity="0.8" stroke-width="2" />
+                    <line x1="4" y1="60" x2="44" y2="20" stroke="#f59e0b" stroke-width="6.5" stroke-linecap="round" />
+                    <path d="M36,28 L56,8 L52,4 M44,20 L60,16 L56,8" stroke="#fbbf24" stroke-width="3" stroke-linejoin="round" />
+                    <circle cx="15" cy="49" r="5" fill="#f59e0b" />
+                    <path d="M56 8 Q68 35 44 58" stroke="#fde047" stroke-width="1.8" />
+                </svg>
+            `,
+            bait_worm: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M18 42 Q28 26 36 34 T48 28" stroke="#f43f5e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="44" cy="28" r="1.5" fill="#1e293b" />
+                </svg>
+            `,
+            bait_corn: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="22" y="22" width="20" height="20" rx="6" fill="#fbbf24" stroke="#d97706" stroke-width="2" />
+                    <path d="M26,26 Q32,32 38,38" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+                </svg>
+            `,
+            bait_shrimp: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M16 38 C18 30 32 24 44 30 C48 32 46 38 42 36 C36 34 26 34 22 42" fill="#f472b6" stroke="#db2777" stroke-width="1.5" />
+                    <path d="M16 38 L10 44 L14 46 Z" fill="#db2777" />
+                </svg>
+            `,
+            bait_bread: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M16 38 Q22 20 42 24 Q50 26 46 40 Q40 44 22 42 Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" />
+                    <line x1="24" y1="28" x2="28" y2="36" stroke="#b45309" stroke-width="2.5" />
+                </svg>
+            `,
+            bait_maggot: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 38 Q26 28 34 38 T48 34" stroke="#cbd5e1" stroke-width="6.5" stroke-linecap="round" />
+                    <circle cx="44" cy="34" r="1.5" fill="#0f172a" />
+                </svg>
+            `,
+            bait_cheese: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="16,44 48,44 32,20" fill="#eab308" stroke="#ca8a04" stroke-width="2" />
+                    <circle cx="32" cy="35" r="3" fill="#ca8a04" />
+                    <circle cx="26" cy="39" r="2" fill="#ca8a04" />
+                    <circle cx="38" cy="38" r="1.5" fill="#ca8a04" />
+                </polygon>
+                </svg>
+            `,
+            bait_cricket: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="20" y="26" width="24" height="12" rx="4" fill="#3f6212" />
+                    <line x1="24" y1="38" x2="18" y2="46" stroke="#166534" stroke-width="2" />
+                    <line x1="32" y1="38" x2="30" y2="48" stroke="#166534" stroke-width="2" />
+                    <line x1="40" y1="38" x2="44" y2="46" stroke="#166534" stroke-width="2" />
+                    <circle cx="40" cy="30" r="2" fill="#1e293b" />
+                </svg>
+            `,
+            bait_leech: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M14 46 Q24 38 34 46 T50 38" stroke="#111827" stroke-width="4.5" stroke-linecap="round" />
+                </svg>
+            `,
+            bait_lure: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M14 32 C20 22 40 22 46 32 C40 42 20 42 14 32 Z" fill="#2dd4bf" stroke="#0d9488" stroke-width="1.5" />
+                    <circle cx="40" cy="32" r="3.5" fill="#f43f5e" />
+                </svg>
+            `,
+            bait_minnow_bait: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M14 32 C20 25 38 25 46 32 C38 39 20 39 14 32 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5" />
+                    <path d="M14 32 L8 28 L8 36 Z" fill="#0284c7" />
+                    <circle cx="40" cy="30" r="2" fill="#ffffff" />
+                </svg>
+            `,
+            bait_squid: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 24 C22 20 42 20 42 24 L42 38 L22 38 Z" fill="#ec4899" />
+                    <line x1="26" y1="38" x2="22" y2="48" stroke="#db2777" stroke-width="2.5" />
+                    <line x1="32" y1="38" x2="32" y2="50" stroke="#db2777" stroke-width="2.5" />
+                    <line x1="38" y1="38" x2="42" y2="48" stroke="#db2777" stroke-width="2.5" />
+                </svg>
+            `,
+            bait_caviar: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="8" fill="#e11d48" stroke="#9f1239" stroke-width="1.5" />
+                    <circle cx="24" cy="36" r="6" fill="#f43f5e" />
+                    <circle cx="40" cy="28" r="7" fill="#f43f5e" />
+                </svg>
+            `,
+            bait_golden: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 36 Q18 42 22 52 Q24 54 40 54 Q46 52 42 36 L38 28 L26 28 Z" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" />
+                    <rect x="28" y="22" width="8" height="6" rx="1" fill="#78350f" />
+                </svg>
+            `,
+            bait_plasma: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="22" y="22" width="20" height="20" rx="8" fill="#a855f7" />
+                    <path d="M26,32 L32,26 L30,34 L38,30" stroke="#fb7185" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            `,
+            bait_cosmic: `
+                <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="14" fill="#312e81" stroke="#818cf8" stroke-dasharray="3 3" />
+                    <circle cx="32" cy="32" r="6" fill="#f472b6" />
+                </svg>
+            `
+        };
+
+        /************************************************************************
+         * STATE ENGINE MANAGER
+         ************************************************************************/
+        class SaveStateManager {
+            constructor() {
+                this.coins = 0;
+                this.level = 1;
+                this.xp = 0;
+                this.ownedRods = [0]; 
+                this.activeRodId = 0;
+                this.ownedBaits = { "worm": 999 };
+                this.activeBaitId = "worm";
+                this.caughtRegistry = {};
+                this.load();
+            }
+
+            load() {
+                try {
+                    const data = SafeStorage.getItem("fishing_adventure_odyssey_v3");
+                    if (data) {
+                        const parsed = JSON.parse(data);
+                        this.coins = typeof parsed.coins === 'number' ? parsed.coins : 0;
+                        this.level = typeof parsed.level === 'number' ? parsed.level : 1;
+                        this.xp = typeof parsed.xp === 'number' ? parsed.xp : 0;
+                        this.ownedRods = Array.isArray(parsed.ownedRods) ? parsed.ownedRods : [0];
+                        this.activeRodId = typeof parsed.activeRodId === 'number' ? parsed.activeRodId : 0;
+                        this.ownedBaits = parsed.ownedBaits && typeof parsed.ownedBaits === 'object' ? parsed.ownedBaits : { "worm": 999 };
+                        this.activeBaitId = typeof parsed.activeBaitId === 'string' ? parsed.activeBaitId : "worm";
+                        this.caughtRegistry = parsed.caughtRegistry && typeof parsed.caughtRegistry === 'object' ? parsed.caughtRegistry : {};
+                    } else {
+                        this.resetToDefaults();
+                    }
+                } catch (e) {
+                    console.warn("Corrupted profile data parsed, resetting game session safely.", e);
+                    this.resetToDefaults();
+                }
+            }
+
+            save() {
+                try {
+                    const bundle = {
+                        coins: this.coins,
+                        level: this.level,
+                        xp: this.xp,
+                        ownedRods: this.ownedRods,
+                        activeRodId: this.activeRodId,
+                        ownedBaits: this.ownedBaits,
+                        activeBaitId: this.activeBaitId,
+                        caughtRegistry: this.caughtRegistry
+                    };
+                    SafeStorage.setItem("fishing_adventure_odyssey_v3", JSON.stringify(bundle));
+                } catch (e) {}
+            }
+
+            resetToDefaults() {
+                this.coins = 0;
+                this.level = 1;
+                this.xp = 0;
+                this.ownedRods = [0];
+                this.activeRodId = 0;
+                this.ownedBaits = { "worm": 999 };
+                this.activeBaitId = "worm";
+                this.caughtRegistry = {};
+                this.save();
+            }
+
+            addCoins(amt) {
+                this.coins += amt;
+                this.save();
+            }
+
+            addXp(amt) {
+                this.xp += amt;
+                let targetXp = this.getXpThreshold();
+                let leveledUp = false;
+                while (this.xp >= targetXp) {
+                    this.xp -= targetXp;
+                    this.level++;
+                    leveledUp = true;
+                    targetXp = this.getXpThreshold();
+                }
+                this.save();
+                return leveledUp;
+            }
+
+            getXpThreshold() {
+                return this.level * 100;
+            }
+
+            recordCatch(fishId, weight, coins) {
+                try {
+                    if (!this.caughtRegistry[fishId]) {
+                        this.caughtRegistry[fishId] = { count: 0, maxWeight: 0, totalEarnings: 0 };
+                    }
+                    const entry = this.caughtRegistry[fishId];
+                    entry.count++;
+                    if (weight > entry.maxWeight) {
+                        entry.maxWeight = weight;
+                    }
+                    entry.totalEarnings += coins;
+                    this.save();
+                } catch (e) {}
+            }
+        }
+
+        const Profile = new SaveStateManager();
+
+        /************************************************************************
+         * CORE INTERACTIVE GAME CONTROLLER
+         ************************************************************************/
+        class GameEngine {
+            constructor() {
+                this.canvas = document.getElementById("gameCanvas");
+                this.ctx = this.canvas.getContext("2d");
+                
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+
+                this.gameState = "MENU"; // MENU, CASTING, FLOATING, BITE, REELING, CELEBRATION
+                
+                this.castPower = 0;
+                this.castDir = 1;
+                this.castSpeed = 2;
+
+                this.bobberX = 0;
+                this.bobberY = 0;
+                this.bobberTargetX = 0;
+                this.bobberTargetY = 0;
+                this.bobberSettleProgress = 0;
+                this.bobberOsc = 0;
+
+                this.activeFish = null;
+                this.biteTimer = 0;
+                this.tension = 0.5; 
+                this.reelProgress = 0; 
+                this.hookTimer = 0;
+
+                this.ripples = [];
+                this.leaves = [];
+                this.bubbles = [];
+                this.ambientFishes = [];
+                this.activeJump = null;
+
+                this.masterBtn = document.getElementById("master-action-btn");
+                this.masterLabel = document.getElementById("master-action-label");
+                
+                this.initEngine();
+            }
+
+            initEngine() {
+                this.resizeCanvas();
+                window.addEventListener("resize", () => this.resizeCanvas());
+
+                for (let i = 0; i < 4; i++) this.leaves.push(new Leaf(this.width, this.height));
+                for (let i = 0; i < 15; i++) this.bubbles.push(new Bubble(this.width, this.height));
+                for (let i = 0; i < 5; i++) this.ambientFishes.push(new CanvasFish(this.width, this.height));
+
+                this.masterBtn.addEventListener("click", () => this.handleActionTrigger());
+                document.addEventListener("keydown", (e) => {
+                    if (e.code === "Space" && this.gameState !== "MENU") {
+                        e.preventDefault();
+                        this.handleActionTrigger();
+                    }
+                });
+
+                requestAnimationFrame((t) => this.loop(t));
+            }
+
+            resizeCanvas() {
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+
+                const diag = document.getElementById("diag-scale");
+                if (diag) diag.textContent = `${window.devicePixelRatio.toFixed(1)} (${this.width}x${this.height})`;
+            }
+
+            handleActionTrigger() {
+                Sound.ensureCtx();
+                
+                switch (this.gameState) {
+                    case "FLOATING":
+                        this.gameState = "MENU";
+                        this.hideAllHUDMeters();
+                        closeAllOverlays();
+                        document.getElementById("menu-overlay").classList.remove("hidden");
+                        document.getElementById("main-menu").classList.remove("hidden");
+                        Sound.playClick();
+                        break;
+
+                    case "MENU":
+                        this.gameState = "CASTING";
+                        this.castPower = 0;
+                        this.castDir = 1;
+                        closeAllOverlays();
+                        this.showHUD();
+                        document.getElementById("casting-meter-container").classList.remove("hidden");
+                        this.updateActionButton("LOCK DISTANCE", "bg-gradient-to-r from-yellow-500 to-amber-600");
+                        Sound.playClick();
+                        break;
+
+                    case "CASTING":
+                        this.gameState = "FLOATING";
+                        document.getElementById("casting-meter-container").classList.add("hidden");
+                        
+                        const currentRod = FISHING_RODS[Profile.activeRodId] || FISHING_RODS[0];
+                        const launchPercent = this.castPower / 100;
+                        const launchDistance = 120 + (launchPercent * (currentRod.castMax - 120));
+                        
+                        const dockX = this.width * 0.18;
+                        this.bobberTargetX = Math.min(dockX + launchDistance, this.width - 40);
+                        this.bobberTargetY = this.height * 0.72 + (Math.random() * this.height * 0.1);
+                        
+                        this.bobberX = dockX;
+                        this.bobberY = this.height * 0.45;
+                        this.bobberSettleProgress = 0;
+
+                        this.updateActionButton("WATCH...", "bg-slate-800 border-slate-700 cursor-not-allowed opacity-80");
+                        this.masterBtn.disabled = true;
+
+                        Sound.playCast();
+                        break;
+
+                    case "BITE":
+                        this.gameState = "REELING";
+                        this.tension = 0.5;
+                        this.reelProgress = 30; 
+                        
+                        document.getElementById("reel-meter-container").classList.remove("hidden");
+                        this.updateActionButton("HOLD / TAP REEL", "bg-gradient-to-r from-rose-500 to-red-600 border-rose-400 animate-pulse-fast");
+                        
+                        Sound.playBite();
+                        break;
+
+                    case "REELING":
+                        this.tension = Math.min(1.0, this.tension + 0.14);
+                        Sound.playClick();
+                        break;
+                }
+            }
+
+            updateActionButton(text, classes) {
+                this.masterLabel.textContent = text;
+                this.masterBtn.className = `w-full max-w-[280px] h-16 md:h-18 text-white text-lg font-bold uppercase rounded-2xl shadow-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer ${classes}`;
+            }
+
+            hideAllHUDMeters() {
+                document.getElementById("casting-meter-container").classList.add("hidden");
+                document.getElementById("reel-meter-container").classList.add("hidden");
+            }
+
+            showHUD() {
+                document.getElementById("hud-overlay").classList.remove("hidden");
+                this.updateHUDStats();
+            }
+
+            updateHUDStats() {
+                try {
+                    document.getElementById("hud-level").textContent = Profile.level;
+                    document.getElementById("hud-coins").textContent = Profile.coins;
+                    document.getElementById("shop-coins").textContent = Profile.coins;
+                    
+                    const currentRod = FISHING_RODS[Profile.activeRodId] || FISHING_RODS[0];
+                    document.getElementById("hud-rod-name").textContent = `${currentRod.name} (${currentRod.rarity})`;
+                    
+                    const activeBait = BAIT_TYPES.find(b => b.id === Profile.activeBaitId) || BAIT_TYPES[0];
+                    const baitStock = Profile.ownedBaits[Profile.activeBaitId] || 0;
+                    document.getElementById("hud-bait-name").textContent = `Bait: ${activeBait.name} (${activeBait.id === 'worm' ? '∞' : baitStock})`;
+
+                    const targetXp = Profile.getXpThreshold();
+                    const xpPercent = Math.min(100, (Profile.xp / targetXp) * 100);
+                    document.getElementById("hud-xp-bar").style.width = `${xpPercent}%`;
+                    document.getElementById("hud-xp-text").textContent = `${Profile.xp} / ${targetXp} XP`;
+
+                    let levelTitle = "Beginner Angler";
+                    if (Profile.level >= 15) levelTitle = "Triton Legend";
+                    else if (Profile.level >= 10) levelTitle = "Professional Fisher";
+                    else if (Profile.level >= 5) levelTitle = "Expert Bobber";
+                    else if (Profile.level >= 3) levelTitle = "Intermediate Caster";
+                    
+                    document.getElementById("hud-level-title").textContent = levelTitle;
+                } catch (e) {}
+            }
+
+            selectRandomBaitFish() {
+                const currentBait = BAIT_TYPES.find(b => b.id === Profile.activeBaitId) || BAIT_TYPES[0];
+                const currentRod = FISHING_RODS[Profile.activeRodId] || FISHING_RODS[0];
+                
+                let pool = [];
+                FISH_DATABASE.forEach(f => {
+                    let weight = 1.0;
+                    if (f.rarity === "COMMON") {
+                        weight = 100.0;
+                    } else if (f.rarity === "UNCOMMON") {
+                        weight = 50.0;
+                    } else if (f.rarity === "RARE") {
+                        weight = 20.0;
+                    } else if (f.rarity === "EPIC") {
+                        weight = 4.0;
+                    } else if (f.rarity === "LEGENDARY") {
+                        weight = 0.04;
+                    }
+
+                    // Bait compatibility multipliers
+                    if (currentBait.id === "worm") {
+                        if (f.rarity === "COMMON") weight *= 2.5;
+                        if (f.rarity === "LEGENDARY") weight *= 0.05;
+                    } else if (currentBait.id === "corn") {
+                        if (f.rarity === "COMMON" || f.rarity === "UNCOMMON") weight *= 2.0;
+                    } else if (currentBait.id === "shrimp") {
+                        if (f.rarity === "UNCOMMON") weight *= 3.0;
+                    } else if (currentBait.id === "bread") {
+                        if (f.rarity === "RARE") weight *= 3.0;
+                    } else if (currentBait.id === "maggot") {
+                        if (f.rarity === "UNCOMMON" || f.rarity === "RARE") weight *= 2.2;
+                    } else if (currentBait.id === "cheese") {
+                        if (f.id === "catfish" || f.id === "plat_catfish") weight *= 5.0;
+                    } else if (currentBait.id === "cricket") {
+                        if (f.id === "bass" || f.id === "peacockbass") weight *= 4.0;
+                    } else if (currentBait.id === "leech") {
+                        if (f.id === "pike" || f.id === "muskellunge") weight *= 4.0;
+                    } else if (currentBait.id === "lure") {
+                        if (f.rarity === "RARE" || f.rarity === "EPIC") weight *= 2.5;
+                    } else if (currentBait.id === "minnow_bait") {
+                        if (f.rarity === "RARE" || f.rarity === "EPIC") weight *= 3.0;
+                    } else if (currentBait.id === "squid") {
+                        if (f.rarity === "EPIC") weight *= 3.5;
+                    } else if (currentBait.id === "caviar") {
+                        if (f.rarity === "EPIC") weight *= 4.5;
+                    } else if (currentBait.id === "golden") {
+                        if (f.rarity === "EPIC") weight *= 4.0;
+                        if (f.rarity === "LEGENDARY") weight *= 35.0; 
+                    } else if (currentBait.id === "plasma") {
+                        if (f.id === "electric_eel" || f.id === "abyssal_eel") weight *= 10.0;
+                        if (f.rarity === "LEGENDARY") weight *= 12.0;
+                    } else if (currentBait.id === "cosmic") {
+                        if (f.rarity === "LEGENDARY") weight *= 50.0; 
+                    }
+
+                    // Rod Rarity directly influences catch chances of Rare, Epic, and Legendary species
+                    if (f.rarity === "LEGENDARY") {
+                        weight += (currentRod.rareChanceBonus * 12.0);
+                    } else if (f.rarity === "EPIC") {
+                        weight += (currentRod.rareChanceBonus * 8.0);
+                    } else if (f.rarity === "RARE") {
+                        weight += (currentRod.rareChanceBonus * 4.0);
+                    }
+
+                    pool.push({ fish: f, tickets: weight });
+                });
+
+                const totalTickets = pool.reduce((acc, curr) => acc + curr.tickets, 0);
+                let roll = Math.random() * totalTickets;
+                for (let i = 0; i < pool.length; i++) {
+                    roll -= pool[i].tickets;
+                    if (roll <= 0) {
+                        return pool[i].fish;
+                    }
+                }
+                return FISH_DATABASE[0];
+            }
+
+            loop(timestamp) {
+                setTimestamp(timestamp);
+                this.updatePhysics();
+                this.render();
+                requestAnimationFrame((t) => this.loop(t));
+            }
+
+            updatePhysics() {
+                this.bubbles.forEach(b => b.update(this.height));
+                this.leaves.forEach(l => l.update(this.width, this.height));
+                this.ambientFishes.forEach(f => f.update(this.width, this.height));
+
+                for (let i = this.ripples.length - 1; i >= 0; i--) {
+                    this.ripples[i].update();
+                    if (this.ripples[i].dead) this.ripples.splice(i, 1);
+                }
+
+                if (this.activeJump) {
+                    this.activeJump.update();
+                    if (this.activeJump.dead) {
+                        this.activeJump = null;
+                    }
+                }
+
+                switch (this.gameState) {
+                    case "CASTING":
+                        this.castPower += this.castSpeed * this.castDir;
+                        if (this.castPower >= 100) {
+                            this.castPower = 100;
+                            this.castDir = -1;
+                        } else if (this.castPower <= 0) {
+                            this.castPower = 0;
+                            this.castDir = 1;
+                        }
+                        const castingFill = document.getElementById("casting-meter-fill");
+                        if (castingFill) castingFill.style.width = `${this.castPower}%`;
+                        break;
+
+                    case "FLOATING":
+                        if (this.bobberSettleProgress < 1.0) {
+                            this.bobberSettleProgress += 0.025;
+                            const dx = this.bobberTargetX - (this.width * 0.18);
+                            this.bobberX = (this.width * 0.18) + dx * this.bobberSettleProgress;
+                            
+                            const peak = 180;
+                            this.bobberY = (this.height * 0.55) + (this.bobberTargetY - (this.height * 0.55)) * this.bobberSettleProgress - Math.sin(this.bobberSettleProgress * Math.PI) * peak;
+
+                            if (this.bobberSettleProgress >= 1.0) {
+                                this.bobberX = this.bobberTargetX;
+                                this.bobberY = this.bobberTargetY;
+                                this.ripples.push(new Ripple(this.bobberX, this.bobberY, "rgba(255, 255, 255, 0.7)", 45));
+                                Sound.playSplash();
+
+                                this.masterBtn.disabled = false;
+                                this.updateActionButton("CANCEL REEL", "bg-slate-800 hover:bg-slate-700 border-slate-700 cursor-pointer");
+
+                                const attractionRate = (BAIT_TYPES.find(b => b.id === Profile.activeBaitId) || BAIT_TYPES[0]).attractionFactor;
+                                this.biteTimer = 100 + Math.random() * (220 / attractionRate);
+                            }
+                        } else {
+                            this.bobberOsc += 0.05;
+                            this.bobberY = this.bobberTargetY + Math.sin(this.bobberOsc) * 2;
+
+                            if (Math.random() > 0.982) {
+                                this.ripples.push(new Ripple(this.bobberX, this.bobberY, "rgba(56, 189, 248, 0.35)", 20));
+                            }
+
+                            if (this.biteTimer > 0) {
+                                this.biteTimer--;
+                                if (this.biteTimer <= 0) {
+                                    this.gameState = "BITE";
+                                    this.activeFish = this.selectRandomBaitFish();
+                                    this.hookTimer = 65; 
+                                    this.bobberY = this.bobberTargetY + 12; 
+                                    this.ripples.push(new Ripple(this.bobberX, this.bobberY, "rgba(239, 68, 68, 0.65)", 35));
+                                    
+                                    this.updateActionButton("HOOK!", "bg-gradient-to-r from-red-500 to-rose-600 border-rose-400 animate-pulse-fast");
+                                    Sound.playBite();
+                                }
+                            }
+                        }
+                        break;
+
+                    case "BITE":
+                        this.bobberY = this.bobberTargetY + 8 + Math.sin(timestamp * 0.2) * 2;
+                        if (Math.random() > 0.9) {
+                            this.ripples.push(new Ripple(this.bobberX, this.bobberY, "rgba(239, 68, 68, 0.5)", 22));
+                        }
+
+                        this.hookTimer--;
+                        if (this.hookTimer <= 0) {
+                            this.gameState = "MENU";
+                            this.hideAllHUDMeters();
+                            closeAllOverlays();
+                            document.getElementById("menu-overlay").classList.remove("hidden");
+                            document.getElementById("main-menu").classList.remove("hidden");
+                            this.ripples.push(new Ripple(this.bobberX, this.bobberTargetY, "rgba(148, 163, 184, 0.5)", 40));
+                        }
+                        break;
+
+                    case "REELING":
+                        this.bobberOsc += 0.2;
+                        this.bobberX = this.bobberTargetX + Math.sin(this.bobberOsc) * 15;
+                        this.bobberY = this.bobberTargetY + 5 + Math.cos(this.bobberOsc) * 5;
+
+                        if (Math.random() > 0.88) {
+                            this.ripples.push(new Ripple(this.bobberX, this.bobberY, "rgba(244, 63, 94, 0.4)", 25));
+                        }
+
+                        this.tension -= 0.0035;
+
+                        const fishFight = Math.sin(timestamp * 0.0055 * this.activeFish.speed) * 0.006;
+                        this.tension += fishFight;
+
+                        if (this.tension < 0) this.tension = 0;
+                        if (this.tension > 1) this.tension = 1;
+
+                        const tensionPin = document.getElementById("tension-meter-pin");
+                        if (tensionPin) tensionPin.style.left = `${this.tension * 100}%`;
+
+                        const isSafe = (this.tension >= 0.30 && this.tension <= 0.75);
+                        const progressNode = document.getElementById("reel-progress-fill");
+                        const warningNode = document.getElementById("tension-warning-msg");
+
+                        if (isSafe) {
+                            const currentRod = FISHING_RODS[Profile.activeRodId] || FISHING_RODS[0];
+                            const rodBonus = currentRod.reelRate;
+                            this.reelProgress += rodBonus * (1.1 - this.activeFish.speed * 0.15);
+                            
+                            if (warningNode) {
+                                warningNode.textContent = "SAFE! REEL NOW!";
+                                warningNode.className = "text-emerald-400 font-bold uppercase tracking-wider animate-pulse";
+                            }
+                            if (progressNode) progressNode.className = "bg-gradient-to-r from-emerald-400 to-teal-400 h-full rounded-full transition-all";
+                        } else {
+                            this.reelProgress -= 0.08;
+                            if (this.reelProgress < 0) this.reelProgress = 0;
+
+                            if (warningNode) {
+                                if (this.tension < 0.30) {
+                                    warningNode.textContent = "REEL! TOO LOW!";
+                                    warningNode.className = "text-yellow-400 font-bold uppercase tracking-wider";
+                                } else {
+                                    warningNode.textContent = "RELEASE! TENSION HIGH!";
+                                    warningNode.className = "text-rose-500 font-bold uppercase tracking-wider animate-pulse-fast";
+                                }
+                            }
+                            if (progressNode) progressNode.className = "bg-rose-500 h-full rounded-full transition-all";
+                        }
+
+                        if (progressNode) progressNode.style.width = `${this.reelProgress}%`;
+
+                        if (this.reelProgress >= 100) {
+                            this.triggerCatchSuccess();
+                        } else if (this.reelProgress <= 0 && this.tension <= 0.02) {
+                            this.triggerFishEscape("Low tension! Fish swam off.");
+                        } else if (this.tension >= 0.98) {
+                            this.triggerFishEscape("Snapped line! Tension too high.");
+                        }
+                        break;
+                }
+            }
+
+            triggerFishEscape(msg) {
+                this.gameState = "MENU";
+                this.hideAllHUDMeters();
+                
+                this.ripples.push(new Ripple(this.bobberX, this.bobberTargetY, "rgba(244, 63, 94, 0.8)", 50));
+                Sound.playSplash();
+
+                if (Profile.activeBaitId !== "worm") {
+                    if (Profile.ownedBaits[Profile.activeBaitId] > 0) {
+                        Profile.ownedBaits[Profile.activeBaitId]--;
+                        if (Profile.ownedBaits[Profile.activeBaitId] <= 0) {
+                            Profile.activeBaitId = "worm";
+                        }
+                        Profile.save();
+                    }
+                }
+
+                closeAllOverlays();
+                document.getElementById("menu-overlay").classList.remove("hidden");
+                document.getElementById("main-menu").classList.remove("hidden");
+                this.updateHUDStats();
+            }
+
+            triggerCatchSuccess() {
+                this.gameState = "CELEBRATION";
+                this.hideAllHUDMeters();
+                Sound.playSuccess();
+
+                const weight = Math.round((this.activeFish.minWeight + Math.random() * (this.activeFish.maxWeight - this.activeFish.minWeight)) * 10) / 10;
+                
+                const coinsMultiplier = 1.0 + (Profile.activeRodId * 0.15);
+                const finalCoinsEarned = Math.round(this.activeFish.coinBase * coinsMultiplier);
+                const xpEarned = this.activeFish.xpBase;
+
+                Profile.addCoins(finalCoinsEarned);
+                const levelUp = Profile.addXp(xpEarned);
+                Profile.recordCatch(this.activeFish.id, weight, finalCoinsEarned);
+
+                if (Profile.activeBaitId !== "worm") {
+                    if (Profile.ownedBaits[Profile.activeBaitId] > 0) {
+                        Profile.ownedBaits[Profile.activeBaitId]--;
+                        if (Profile.ownedBaits[Profile.activeBaitId] <= 0) {
+                            Profile.activeBaitId = "worm";
+                        }
+                    }
+                }
+                Profile.save();
+
+                const dockX = this.width * 0.18;
+                this.activeJump = new JumpFishAnimation(
+                    this.bobberX, 
+                    this.bobberY, 
+                    dockX, 
+                    this.height * 0.52, 
+                    this.activeFish.color,
+                    () => {
+                        const rRarity = document.getElementById("reward-rarity");
+                        if (rRarity) {
+                            rRarity.textContent = `${this.activeFish.rarity} SPECIES`;
+                            rRarity.className = `text-xs font-bold tracking-widest uppercase ${
+                                this.activeFish.rarity === 'COMMON' ? 'text-slate-400' :
+                                this.activeFish.rarity === 'UNCOMMON' ? 'text-amber-500' :
+                                this.activeFish.rarity === 'RARE' ? 'text-teal-400' :
+                                this.activeFish.rarity === 'EPIC' ? 'text-orange-400' : 'text-pink-500 animate-pulse'
+                            }`;
+                        }
+                        
+                        const rName = document.getElementById("reward-fish-name");
+                        if (rName) rName.textContent = this.activeFish.name;
+
+                        const rSize = document.getElementById("reward-fish-size");
+                        if (rSize) rSize.textContent = `${weight} kg`;
+
+                        const rCoins = document.getElementById("reward-coins");
+                        if (rCoins) rCoins.textContent = `+${finalCoinsEarned}`;
+
+                        const rXp = document.getElementById("reward-xp");
+                        if (rXp) rXp.textContent = `+${xpEarned} XP`;
+
+                        const iconContainer = document.getElementById("reward-fish-icon-container");
+                        if (iconContainer) {
+                            iconContainer.innerHTML = `
+                                <svg class="w-24 h-24 drop-shadow-[0_4px_8px_rgba(0,0,0,0.35)] animate-bounce" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation-duration: 2.5s">
+                                    <path d="M22,42 L6,28 C5,27 3,28 4,30 L9,50 L4,70 C3,72 5,73 6,72 L22,58 Z" fill="${this.activeFish.color}" opacity="0.4" />
+                                    <path d="M52,32 C45,16 28,18 28,18 C28,18 45,28 49,32 Z" fill="${this.activeFish.color}" opacity="0.9" />
+                                    <path d="M47,68 C41,82 26,78 26,78 C26,78 41,71 44,68 Z" fill="${this.activeFish.color}" opacity="0.9" />
+                                    <path d="M78,50 C62,28 32,32 20,42 C14,45 8,48 8,50 C8,52 14,55 20,58 C32,68 62,72 78,50 Z" fill="${this.activeFish.color}" stroke="#ffffff" stroke-width="1.5" />
+                                    <path d="M20,42 L5,30 C4,29 2,30 3,32 L8,50 L3,68 C2,70 4,71 5,70 L20,58 Z" fill="${this.activeFish.color}" stroke="#ffffff" stroke-width="1.5" />
+                                    <path d="M62,40 Q57,50 62,60" stroke="rgba(255,255,255,0.5)" stroke-width="2.5" stroke-linecap="round" />
+                                    <circle cx="70" cy="45" r="4.5" fill="#ffffff" />
+                                    <circle cx="71" cy="45" r="2.2" fill="#090d16" />
+                                    <circle cx="72" cy="44" r="0.9" fill="#ffffff" />
+                                    <path d="M40,45 Q43,50 40,55" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round" />
+                                    <path d="M47,43 Q50,50 47,57" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round" />
+                                    <path d="M54,44 Q57,50 54,56" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round" />
+                                </svg>
+                            `;
+                        }
+
+                        const lvlAlert = document.getElementById("reward-levelup-alert");
+                        if (lvlAlert) {
+                            if (levelUp) lvlAlert.classList.remove("hidden");
+                            else lvlAlert.classList.add("hidden");
+                        }
+
+                        closeAllOverlays();
+                        document.getElementById("catch-reward-overlay").classList.remove("hidden");
+                    }
+                );
+            }
+
+            render() {
+                this.ctx.clearRect(0, 0, this.width, this.height);
+
+                const skyGrad = this.ctx.createLinearGradient(0, 0, 0, this.height * 0.55);
+                skyGrad.addColorStop(0, "#080e1a");
+                skyGrad.addColorStop(0.6, "#1e1b4b");
+                skyGrad.addColorStop(1, "#2e1065");
+                this.ctx.fillStyle = skyGrad;
+                this.ctx.fillRect(0, 0, this.width, this.height * 0.55);
+
+                const waterGrad = this.ctx.createLinearGradient(0, this.height * 0.55, 0, this.height);
+                waterGrad.addColorStop(0, "#0c4a6e");
+                waterGrad.addColorStop(0.4, "#0f172a");
+                waterGrad.addColorStop(1, "#020617");
+                this.ctx.fillStyle = waterGrad;
+                this.ctx.fillRect(0, this.height * 0.55, this.width, this.height * 0.45);
+
+                this.ctx.save();
+                this.ctx.strokeStyle = "rgba(14, 116, 144, 0.15)";
+                this.ctx.lineWidth = 3;
+                const waveSpacing = 20;
+                for (let i = this.height * 0.55; i < this.height; i += waveSpacing) {
+                    const waveOffset = Math.sin(timestamp * 0.001 + i) * 6;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, i + waveOffset);
+                    this.ctx.lineTo(this.width, i + waveOffset);
+                    this.ctx.stroke();
+                }
+                this.ctx.restore();
+
+                this.bubbles.forEach(b => b.draw(this.ctx));
+                this.ambientFishes.forEach(f => f.draw(this.ctx));
+
+                this.ripples.forEach(r => r.draw(this.ctx));
+                this.leaves.forEach(l => l.draw(this.ctx));
+
+                // Call unified rendering for wood docks, realistic reels, and the bending fishing rod physics
+                this.drawWoodenDockAndRod();
+                this.drawFishingLineAndHookBait();
+
+                if (this.activeJump) {
+                    this.activeJump.draw(this.ctx);
+                }
+
+                if (this.gameState === "BITE") {
+                    this.ctx.save();
+                    this.ctx.fillStyle = "#ef4444";
+                    this.ctx.strokeStyle = "#ffffff";
+                    this.ctx.lineWidth = 3.5;
+                    this.ctx.shadowColor = "#ef4444";
+                    this.ctx.shadowBlur = 15;
+                    this.ctx.font = "900 36px system-ui";
+                    this.ctx.textAlign = "center";
+                    this.ctx.fillText("!", this.bobberX, this.bobberY - 32 + Math.sin(timestamp * 0.2) * 5);
+                    this.ctx.strokeText("!", this.bobberX, this.bobberY - 32 + Math.sin(timestamp * 0.2) * 5);
+                    this.ctx.restore();
+                }
+            }
+
+            drawWoodenDockAndRod() {
+                const dockX = this.width * 0.18;
+                const waterLine = this.height * 0.55;
+
+                this.ctx.save();
+                this.ctx.fillStyle = "#271b12";
+                this.ctx.fillRect(dockX - 35, waterLine - 10, 15, this.height * 0.45);
+                this.ctx.fillRect(dockX - 85, waterLine - 10, 15, this.height * 0.45);
+
+                this.ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+                this.ctx.fillRect(dockX - 35, waterLine, 15, 20);
+                this.ctx.fillRect(dockX - 85, waterLine, 15, 20);
+
+                this.ctx.fillStyle = "#451a03"; 
+                this.ctx.fillRect(0, waterLine - 25, dockX, 15);
+
+                this.ctx.strokeStyle = "#1c1917";
+                this.ctx.lineWidth = 2;
+                const plankW = 25;
+                for (let x = plankW; x < dockX; x += plankW) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, waterLine - 25);
+                    this.ctx.lineTo(x, waterLine - 10);
+                    this.ctx.stroke();
+                }
+
+                this.ctx.fillStyle = "#271b12";
+                this.ctx.fillRect(dockX - 25, waterLine - 55, 12, 30);
+
+                // Fisherman character styling (Hat design)
+                this.ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+                this.ctx.beginPath();
+                this.ctx.arc(dockX - 45, waterLine - 85, 12, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                this.ctx.beginPath();
+                this.ctx.ellipse(dockX - 45, waterLine - 91, 18, 4, 0, 0, Math.PI * 2);
+                this.ctx.moveTo(dockX - 54, waterLine - 91);
+                this.ctx.quadraticCurveTo(dockX - 45, waterLine - 108, dockX - 36, waterLine - 91);
+                this.ctx.closePath();
+                this.ctx.fill();
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(dockX - 60, waterLine - 72);
+                this.ctx.lineTo(dockX - 30, waterLine - 72);
+                this.ctx.lineTo(dockX - 25, waterLine - 25);
+                this.ctx.lineTo(dockX - 65, waterLine - 25);
+                this.ctx.closePath();
+                this.ctx.fill();
+
+                // Dynamic Rod Bending Mathematics
+                const rodStart = { x: dockX - 42, y: waterLine - 65 };
+                let rodEndBase = { x: dockX + 28, y: waterLine - 105 }; 
+
+                // Dynamic baseline targets depending on engine states
+                if (this.gameState === "CASTING") {
+                    rodEndBase.y += Math.sin(timestamp * 0.1) * 8;
+                } else if (this.gameState === "REELING") {
+                    rodEndBase.y = waterLine - 75;
+                    rodEndBase.x = dockX + 18;
+                } else if (this.gameState === "FLOATING" || this.gameState === "BITE") {
+                    rodEndBase = { x: dockX + 32, y: waterLine - 98 };
+                }
+
+                // Calculate flex bending coordinates using orthogonal normal projections
+                let midX = (rodStart.x + rodEndBase.x) / 2;
+                let midY = (rodStart.y + rodEndBase.y) / 2;
+                let dx = rodEndBase.x - rodStart.x;
+                let dy = rodEndBase.y - rodStart.y;
+                let len = Math.sqrt(dx * dx + dy * dy);
+                let nx = -dy / len; 
+                let ny = dx / len; 
+
+                let bendStrength = 0;
+                if (this.gameState === "REELING") {
+                    bendStrength = this.tension * 50; 
+                } else if (this.gameState === "BITE") {
+                    bendStrength = 10 + Math.sin(timestamp * 0.45) * 6; // Bite vibrations
+                }
+
+                // Control point for the rod's quadratic bezier arch
+                let cpX = midX + nx * bendStrength;
+                let cpY = midY + ny * bendStrength;
+
+                const activeRod = FISHING_RODS[Profile.activeRodId] || FISHING_RODS[0];
+
+                // 1. Draw Cork/EVA Foam Handle Grip at Base
+                this.ctx.save();
+                this.ctx.strokeStyle = "#c29153"; // Light cork coloring
+                this.ctx.lineWidth = (activeRod.thickness || 4) + 2.5;
+                this.ctx.lineCap = "round";
+                // Short slice along the start of curve
+                let tGrip = 0.15;
+                let gripEndX = Math.pow(1 - tGrip, 2) * rodStart.x + 2 * (1 - tGrip) * tGrip * cpX + Math.pow(tGrip, 2) * rodEndBase.x;
+                let gripEndY = Math.pow(1 - tGrip, 2) * rodStart.y + 2 * (1 - tGrip) * tGrip * cpY + Math.pow(tGrip, 2) * rodEndBase.y;
+                this.ctx.beginPath();
+                this.ctx.moveTo(rodStart.x, rodStart.y);
+                this.ctx.lineTo(gripEndX, gripEndY);
+                this.ctx.stroke();
+                this.ctx.restore();
+
+                // 2. Draw Reel Spool and Handle Frame
+                this.ctx.save();
+                this.ctx.fillStyle = "#cbd5e1"; // Metallic silver reel
+                this.ctx.strokeStyle = "#475569";
+                this.ctx.lineWidth = 1;
+                // Position reel just above the grip
+                let tReel = 0.18;
+                let reelX = Math.pow(1 - tReel, 2) * rodStart.x + 2 * (1 - tReel) * tReel * cpX + Math.pow(tReel, 2) * rodEndBase.x;
+                let reelY = Math.pow(1 - tReel, 2) * rodStart.y + 2 * (1 - tReel) * tReel * cpY + Math.pow(tReel, 2) * rodEndBase.y;
+                
+                this.ctx.beginPath();
+                this.ctx.arc(reelX, reelY, 6, 0, Math.PI * 2); // Main reel spool
+                this.ctx.fill();
+                this.ctx.stroke();
+
+                // Reel cranking handle mechanism
+                this.ctx.strokeStyle = "#cbd5e1";
+                this.ctx.lineWidth = 1.5;
+                let angleReel = (this.gameState === "REELING") ? timestamp * 0.4 : 0;
+                let handleEndX = reelX + Math.sin(angleReel) * 6;
+                let handleEndY = reelY + Math.cos(angleReel) * 6;
+                this.ctx.beginPath();
+                this.ctx.moveTo(reelX, reelY);
+                this.ctx.lineTo(handleEndX, handleEndY);
+                this.ctx.stroke();
+                this.ctx.fillStyle = "#1e293b";
+                this.ctx.beginPath();
+                this.ctx.arc(handleEndX, handleEndY, 2, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.restore();
+
+                // 3. Draw Bending Rod Shaft
+                this.ctx.save();
+                this.ctx.strokeStyle = activeRod.color || "#94a3b8"; 
+                this.ctx.lineWidth = activeRod.thickness || 4;
+                this.ctx.lineCap = "round";
+
+                if (activeRod.glow) {
+                    this.ctx.shadowColor = activeRod.glow;
+                    this.ctx.shadowBlur = 10;
+                }
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(rodStart.x, rodStart.y);
+                this.ctx.quadraticCurveTo(cpX, cpY, rodEndBase.x, rodEndBase.y);
+                this.ctx.stroke();
+
+                // Restore shadow styles immediately
+                this.ctx.shadowBlur = 0;
+
+                // Evaluate rod tip tangent angle for ornament and guide projections
+                let tTip = 1.0;
+                let dxTip = 2 * (1 - tTip) * (cpX - rodStart.x) + 2 * tTip * (rodEndBase.x - cpX);
+                let dyTip = 2 * (1 - tTip) * (cpY - rodStart.y) + 2 * tTip * (rodEndBase.y - cpY);
+                let tipAngle = Math.atan2(dyTip, dxTip);
+
+                // 4. Draw Guide Eyelets Along the Bending Curve
+                this.ctx.strokeStyle = "#e2e8f0";
+                this.ctx.lineWidth = 1.2;
+                const guideTValues = [0.4, 0.65, 0.85];
+                guideTValues.forEach(tVal => {
+                    let gx = Math.pow(1 - tVal, 2) * rodStart.x + 2 * (1 - tVal) * tVal * cpX + Math.pow(tVal, 2) * rodEndBase.x;
+                    let gy = Math.pow(1 - tVal, 2) * rodStart.y + 2 * (1 - tVal) * tVal * cpY + Math.pow(tVal, 2) * rodEndBase.y;
+                    
+                    let gDx = 2 * (1 - tVal) * (cpX - rodStart.x) + 2 * tVal * (rodEndBase.x - cpX);
+                    let gDy = 2 * (1 - tVal) * (cpY - rodStart.y) + 2 * tVal * (rodEndBase.y - cpY);
+                    let gAngle = Math.atan2(gDy, gDx) + Math.PI / 2; // Normal orthogonal offset
+
+                    let oSize = 3;
+                    let oX = gx + Math.cos(gAngle) * oSize;
+                    let oY = gy + Math.sin(gAngle) * oSize;
+
+                    this.ctx.beginPath();
+                    this.ctx.arc(oX, oY, 2, 0, Math.PI * 2);
+                    this.ctx.stroke();
+                });
+
+                // 5. Render Bespoke Rod Ornaments & Tip Details
+                if (activeRod.ornament === "bamboo") {
+                    this.ctx.fillStyle = "#14532d";
+                    const segmentCount = 4;
+                    for (let i = 1; i <= segmentCount; i++) {
+                        const t = i / (segmentCount + 1);
+                        const nx = Math.pow(1 - t, 2) * rodStart.x + 2 * (1 - t) * t * cpX + Math.pow(t, 2) * rodEndBase.x;
+                        const ny = Math.pow(1 - t, 2) * rodStart.y + 2 * (1 - t) * t * cpY + Math.pow(t, 2) * rodEndBase.y;
+                        this.ctx.beginPath();
+                        this.ctx.arc(nx, ny, (activeRod.thickness || 4) + 1.2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                } else if (activeRod.ornament === "gold_tip") {
+                    this.ctx.fillStyle = "#fbbf24";
+                    this.ctx.beginPath();
+                    this.ctx.arc(rodEndBase.x, rodEndBase.y, (activeRod.thickness || 4) + 1, 0, Math.PI * 2);
+                    this.ctx.fill();
+                } else if (activeRod.ornament === "pearl") {
+                    this.ctx.fillStyle = "#ffffff";
+                    this.ctx.beginPath();
+                    this.ctx.arc(rodEndBase.x, rodEndBase.y, (activeRod.thickness || 4) + 1.8, 0, Math.PI * 2);
+                    this.ctx.fill();
+                } else if (activeRod.ornament === "trident") {
+                    // Draw glowing Mythic Poseidon triple fork tip!
+                    this.ctx.save();
+                    this.ctx.strokeStyle = "#fde047";
+                    this.ctx.fillStyle = "#fbbf24";
+                    this.ctx.lineWidth = 1.8;
+                    this.ctx.shadowColor = "#fde047";
+                    this.ctx.shadowBlur = 8;
+                    this.ctx.translate(rodEndBase.x, rodEndBase.y);
+                    this.ctx.rotate(tipAngle);
+                    
+                    // Main prong
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, -1);
+                    this.ctx.lineTo(12, -1);
+                    this.ctx.lineTo(14, -3);
+                    this.ctx.lineTo(10, 0);
+                    this.ctx.lineTo(14, 3);
+                    this.ctx.lineTo(12, 1);
+                    this.ctx.lineTo(0, 1);
+                    this.ctx.fill();
+                    this.ctx.stroke();
+
+                    // Outer left prong
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, -3);
+                    this.ctx.quadraticCurveTo(4, -8, 10, -8);
+                    this.ctx.lineTo(11, -9);
+                    this.ctx.lineTo(6, -6);
+                    this.ctx.stroke();
+
+                    // Outer right prong
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, 3);
+                    this.ctx.quadraticCurveTo(4, 8, 10, 8);
+                    this.ctx.lineTo(11, 9);
+                    this.ctx.lineTo(6, 6);
+                    this.ctx.stroke();
+
+                    this.ctx.restore();
+                }
+
+                this.ctx.restore();
+            }
+
+            drawFishingLineAndHookBait() {
+                const dockX = this.width * 0.18;
+                const waterLine = this.height * 0.55;
+
+                if (this.gameState === "FLOATING" || this.gameState === "BITE" || this.gameState === "REELING") {
+                    
+                    // Calculate exact tip coordinates of bending rod in real-time
+                    let rodTip = { x: dockX + 28, y: waterLine - 95 };
+                    let rodStart = { x: dockX - 42, y: waterLine - 65 };
+                    let rodEndBase = { x: dockX + 32, y: waterLine - 98 };
+
+                    if (this.gameState === "REELING") {
+                        rodEndBase = { x: dockX + 18, y: waterLine - 75 };
+                    }
+
+                    // Evaluate actual bezier path control point to thread line out of tip guide
+                    let midX = (rodStart.x + rodEndBase.x) / 2;
+                    let midY = (rodStart.y + rodEndBase.y) / 2;
+                    let dx = rodEndBase.x - rodStart.x;
+                    let dy = rodEndBase.y - rodStart.y;
+                    let len = Math.sqrt(dx * dx + dy * dy);
+                    let nx = -dy / len; 
+                    let ny = dx / len; 
+
+                    let bendStrength = 0;
+                    if (this.gameState === "REELING") {
+                        bendStrength = this.tension * 50; 
+                    } else if (this.gameState === "BITE") {
+                        bendStrength = 10 + Math.sin(timestamp * 0.45) * 6;
+                    }
+
+                    let cpX = midX + nx * bendStrength;
+                    let cpY = midY + ny * bendStrength;
+
+                    // Exact bending tip location
+                    rodTip.x = rodEndBase.x;
+                    rodTip.y = rodEndBase.y;
+
+                    this.ctx.save();
+                    this.ctx.strokeStyle = "rgba(224, 242, 254, 0.6)";
+                    this.ctx.lineWidth = 1.2;
+                    
+                    const pullFactor = this.gameState === "REELING" ? (1 - this.tension) * 150 : 200;
+                    const lineCpX = (rodTip.x + this.bobberX) / 2;
+                    const lineCpY = Math.min(rodTip.y, this.bobberY) + pullFactor;
+
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(rodTip.x, rodTip.y);
+                    this.ctx.quadraticCurveTo(lineCpX, lineCpY, this.bobberX, this.bobberY);
+                    this.ctx.stroke();
+
+                    // --- DRAW BOBBER CAP ---
+                    this.ctx.save();
+                    this.ctx.translate(this.bobberX, this.bobberY);
+
+                    this.ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
+                    this.ctx.beginPath();
+                    this.ctx.ellipse(0, 3, 10, 3, 0, 0, Math.PI * 2);
+                    this.ctx.fill();
+
+                    this.ctx.fillStyle = "#f8fafc";
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, 8, 0, Math.PI);
+                    this.ctx.fill();
+
+                    this.ctx.fillStyle = "#ef4444";
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, 8, Math.PI, Math.PI * 2);
+                    this.ctx.fill();
+
+                    this.ctx.strokeStyle = "#e2e8f0";
+                    this.ctx.lineWidth = 2;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, -8);
+                    this.ctx.lineTo(0, -18);
+                    this.ctx.stroke();
+
+                    this.ctx.fillStyle = "#f97316";
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, -18, 3, 0, Math.PI * 2);
+                    this.ctx.fill();
+
+                    // --- DRAW HOOK LINE & ACTIVE EQUIPMENT BAIT ---
+                    this.ctx.restore();
+
+                    this.ctx.save();
+                    this.ctx.strokeStyle = "rgba(224, 242, 254, 0.4)";
+                    this.ctx.lineWidth = 1.0;
+                    
+                    // Dangling wire hanging under the bobber inside the water
+                    let lineDropLength = 22;
+                    let hookX = this.bobberX;
+                    let hookY = this.bobberY + lineDropLength;
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(this.bobberX, this.bobberY);
+                    this.ctx.lineTo(hookX, hookY);
+                    this.ctx.stroke();
+
+                    // Draw Silver Metal Hook J-Curve
+                    this.ctx.strokeStyle = "#94a3b8";
+                    this.ctx.lineWidth = 1.5;
+                    this.ctx.lineCap = "round";
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(hookX, hookY - 4);
+                    this.ctx.lineTo(hookX, hookY + 2);
+                    this.ctx.arc(hookX - 2.5, hookY + 2, 2.5, 0, Math.PI); // J loop
+                    this.ctx.lineTo(hookX - 5, hookY); // Barbed tip
+                    this.ctx.stroke();
+
+                    // Draw equipped custom Bait asset onto the hook dynamically
+                    this.drawActiveHookBait(hookX, hookY);
+
+                    this.ctx.restore();
+                }
+            }
+
+            drawActiveHookBait(x, y) {
+                const baitId = Profile.activeBaitId || "worm";
+                this.ctx.save();
+
+                switch (baitId) {
+                    case "worm":
+                        // Wriggling rose worm wrapped around the hook stem
+                        this.ctx.strokeStyle = "#fb7185";
+                        this.ctx.lineWidth = 2.5;
+                        this.ctx.lineCap = "round";
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x - 5, y + 2);
+                        this.ctx.quadraticCurveTo(x, y - 1, x + 3, y + 3);
+                        this.ctx.quadraticCurveTo(x, y + 6, x - 2, y + 1);
+                        this.ctx.stroke();
+                        break;
+
+                    case "corn":
+                        // Plump sweet corn kernel block
+                        this.ctx.fillStyle = "#fbbf24";
+                        this.ctx.strokeStyle = "#d97706";
+                        this.ctx.lineWidth = 1;
+                        this.ctx.beginPath();
+                        this.ctx.roundRect(x - 4, y - 1, 6, 6, 1.5);
+                        this.ctx.fill();
+                        this.ctx.stroke();
+                        break;
+
+                    case "shrimp":
+                        // Sweetwater shrimp tail curved
+                        this.ctx.fillStyle = "#f472b6";
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(x - 1, y + 2, 4, 2.2, Math.PI / 4, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        // Tiny fan tail
+                        this.ctx.strokeStyle = "#db2777";
+                        this.ctx.lineWidth = 1;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x + 2, y + 4);
+                        this.ctx.lineTo(x + 5, y + 6);
+                        this.ctx.moveTo(x + 2, y + 4);
+                        this.ctx.lineTo(x + 4, y + 3);
+                        this.ctx.stroke();
+                        break;
+
+                    case "bread":
+                        // Crumpled bread crumbs clustering
+                        this.ctx.fillStyle = "#fef08a";
+                        this.ctx.beginPath();
+                        this.ctx.arc(x - 1, y + 2, 2.5, 0, Math.PI * 2);
+                        this.ctx.arc(x + 1.5, y + 3, 1.8, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        break;
+
+                    case "maggot":
+                        // Tiny white crawler capsule
+                        this.ctx.fillStyle = "#f1f5f9";
+                        this.ctx.strokeStyle = "#cbd5e1";
+                        this.ctx.lineWidth = 0.8;
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(x - 1, y + 1.5, 3.2, 1.8, -Math.PI / 6, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.stroke();
+                        break;
+
+                    case "cheese":
+                        // Sharp yellow cheddar wedge
+                        this.ctx.fillStyle = "#fbbf24";
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x - 5, y + 4);
+                        this.ctx.lineTo(x, y - 2);
+                        this.ctx.lineTo(x + 1, y + 3);
+                        this.ctx.closePath();
+                        this.ctx.fill();
+                        break;
+
+                    case "cricket":
+                        // Tiny green/brown critter capsule
+                        this.ctx.fillStyle = "#4d7c0f";
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(x - 1, y + 2, 3.5, 2, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        // Insect legs
+                        this.ctx.strokeStyle = "#3f6212";
+                        this.ctx.lineWidth = 0.8;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x - 1, y + 2);
+                        this.ctx.lineTo(x - 3, y + 5);
+                        this.ctx.moveTo(x + 1, y + 2);
+                        this.ctx.lineTo(x + 3, y + 5);
+                        this.ctx.stroke();
+                        break;
+
+                    case "leech":
+                        // Slinky dark gray ribbon trail
+                        this.ctx.strokeStyle = "#334155";
+                        this.ctx.lineWidth = 1.8;
+                        this.ctx.lineCap = "round";
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x - 3, y - 2);
+                        this.ctx.quadraticCurveTo(x + 1, y + 2, x - 2, y + 6);
+                        this.ctx.stroke();
+                        break;
+
+                    case "lure":
+                        // Spinner lure metallic plate
+                        this.ctx.fillStyle = "#2dd4bf";
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(x - 1, y + 2, 4, 1.8, Math.PI / 3, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        // Glowing red dot
+                        this.ctx.fillStyle = "#f43f5e";
+                        this.ctx.beginPath();
+                        this.ctx.arc(x - 3, y, 1.2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        break;
+
+                    case "minnow_bait":
+                        // Miniature blue silver live fish decoy
+                        this.ctx.fillStyle = "#38bdf8";
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(x - 1, y + 2, 4.5, 2.2, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x - 5.5, y + 2);
+                        this.ctx.lineTo(x - 8, y + 0);
+                        this.ctx.lineTo(x - 8, y + 4);
+                        this.ctx.closePath();
+                        this.ctx.fill();
+                        break;
+
+                    case "squid":
+                        // Tiny pink squid dome
+                        this.ctx.fillStyle = "#ec4899";
+                        this.ctx.beginPath();
+                        this.ctx.arc(x, y, 2.5, Math.PI, 0);
+                        this.ctx.lineTo(x + 2.5, y + 4);
+                        this.ctx.lineTo(x - 2.5, y + 4);
+                        this.ctx.closePath();
+                        this.ctx.fill();
+                        break;
+
+                    case "caviar":
+                        // Cluster of 3 red roe drops
+                        this.ctx.fillStyle = "#f43f5e";
+                        this.ctx.beginPath();
+                        this.ctx.arc(x - 2, y + 1, 1.6, 0, Math.PI * 2);
+                        this.ctx.arc(x + 1, y + 2, 1.4, 0, Math.PI * 2);
+                        this.ctx.arc(x - 1, y + 3.5, 1.5, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        break;
+
+                    case "golden":
+                        // Radiant glittering star drop
+                        this.ctx.fillStyle = "#f59e0b";
+                        this.ctx.shadowColor = "#fde047";
+                        this.ctx.shadowBlur = 6;
+                        this.ctx.beginPath();
+                        this.ctx.arc(x - 1, y + 2, 2.8, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        break;
+
+                    case "plasma":
+                        // Shimmering violet plasma orb
+                        this.ctx.fillStyle = "#a855f7";
+                        this.ctx.shadowColor = "#f472b6";
+                        this.ctx.shadowBlur = 8;
+                        this.ctx.beginPath();
+                        this.ctx.arc(x - 1, y + 2, 3.2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        break;
+
+                    case "cosmic":
+                        // Tiny dark indigo pellet encircled by rings
+                        this.ctx.fillStyle = "#1e1b4b";
+                        this.ctx.beginPath();
+                        this.ctx.arc(x - 1, y + 2, 3.0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.strokeStyle = "#ec4899";
+                        this.ctx.lineWidth = 0.8;
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(x - 1, y + 2, 4.5, 1.5, Math.PI / 6, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                        break;
+                }
+
+                this.ctx.restore();
+            }
+        }
+
+        let Engine = null;
+        let timestamp = 0;
+        function setTimestamp(t) {
+            timestamp = t * 0.06;
+        }
+
+        /************************************************************************
+         * GLOBAL OVERLAY ROUTER (Prevents multi-panels colliding)
+         ************************************************************************/
+        function closeAllOverlays() {
+            try {
+                const overlays = [
+                    "menu-overlay",
+                    "shop-overlay",
+                    "journal-overlay",
+                    "settings-overlay",
+                    "catch-reward-overlay",
+                    "confirm-dialog"
+                ];
+                overlays.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add("hidden");
+                });
+            } catch (e) {}
+        }
+
+        /************************************************************************
+         * DOM CONTENT LISTENERS
+         ************************************************************************/
+        document.addEventListener("DOMContentLoaded", () => {
+            
+            // 1. Bind UI actions independently to prevent crashes
+            bindUINonEngineListeners();
+
+            // 2. Safely launch canvas structures
+            try {
+                Engine = new GameEngine();
+                Engine.updateHUDStats();
+            } catch (e) {
+                console.error("Game engine failed to start context:", e);
+            }
+        });
+
+        function bindUINonEngineListeners() {
+            const playBtn = document.getElementById("menu-play-btn");
+            if (playBtn) {
+                playBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    Sound.startAmbientWave();
+                    if (Engine) {
+                        Engine.handleActionTrigger();
+                    }
+                });
+            }
+
+            const hudMenuBtn = document.getElementById("hud-menu-btn");
+            if (hudMenuBtn) {
+                hudMenuBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    if (Engine) Engine.hideAllHUDMeters();
+                    closeAllOverlays();
+                    document.getElementById("menu-overlay").classList.remove("hidden");
+                    document.getElementById("main-menu").classList.remove("hidden");
+                    if (Engine) {
+                        Engine.gameState = "MENU";
+                        Engine.masterBtn.disabled = false;
+                        Engine.updateActionButton("CAST LINE", "bg-gradient-to-r from-sky-500 to-indigo-600");
+                    }
+                    Sound.stopAmbientWave();
+                });
+            }
+
+            const shopBtn = document.getElementById("menu-shop-btn");
+            if (shopBtn) {
+                shopBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    populateShopLists();
+                    document.getElementById("shop-overlay").classList.remove("hidden");
+                });
+            }
+
+            const shopCloseBtn = document.getElementById("shop-close-btn");
+            if (shopCloseBtn) {
+                shopCloseBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    document.getElementById("shop-overlay").classList.add("hidden");
+                    if (Engine) Engine.updateHUDStats();
+                });
+            }
+
+            const tabRods = document.getElementById("shop-tab-rods");
+            const tabBaits = document.getElementById("shop-tab-baits");
+            const panelRods = document.getElementById("shop-rods-panel");
+            const panelBaits = document.getElementById("shop-baits-panel");
+
+            if (tabRods && tabBaits && panelRods && panelBaits) {
+                tabRods.addEventListener("click", () => {
+                    Sound.playClick();
+                    tabRods.className = "flex-1 py-3 text-center border-b-2 border-sky-400 text-sky-400 font-bold text-sm transition cursor-pointer";
+                    tabBaits.className = "flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 font-bold text-sm hover:text-slate-200 transition cursor-pointer";
+                    panelRods.classList.remove("hidden");
+                    panelBaits.classList.add("hidden");
+                });
+
+                tabBaits.addEventListener("click", () => {
+                    Sound.playClick();
+                    tabBaits.className = "flex-1 py-3 text-center border-b-2 border-sky-400 text-sky-400 font-bold text-sm transition cursor-pointer";
+                    tabRods.className = "flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 font-bold text-sm hover:text-slate-200 transition cursor-pointer";
+                    panelBaits.classList.remove("hidden");
+                    panelRods.classList.add("hidden");
+                });
+            }
+
+            const rodPanel = document.getElementById("shop-rods-panel");
+            if (rodPanel) {
+                rodPanel.addEventListener("click", (e) => {
+                    const button = e.target.closest("[data-shop-action]");
+                    if (!button) return;
+                    const action = button.getAttribute("data-shop-action");
+                    const rodId = parseInt(button.getAttribute("data-id"));
+                    const cost = parseInt(button.getAttribute("data-cost"));
+                    
+                    if (action === "equip") {
+                        window.equipRod(rodId);
+                    } else if (action === "buy") {
+                        window.buyRod(rodId, cost);
+                    }
+                });
+            }
+
+            const baitPanel = document.getElementById("shop-baits-panel");
+            if (baitPanel) {
+                baitPanel.addEventListener("click", (e) => {
+                    const button = e.target.closest("[data-shop-action]");
+                    if (!button) return;
+                    const action = button.getAttribute("data-shop-action");
+                    const baitId = button.getAttribute("data-id");
+                    const cost = parseInt(button.getAttribute("data-cost"));
+                    
+                    if (action === "equip") {
+                        window.equipBait(baitId);
+                    } else if (action === "buy") {
+                        window.buyBait(baitId, cost);
+                    }
+                });
+            }
+
+            const journalBtn = document.getElementById("menu-journal-btn");
+            if (journalBtn) {
+                journalBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    populateJournalLists();
+                    document.getElementById("journal-overlay").classList.remove("hidden");
+                });
+            }
+
+            const journalCloseBtn = document.getElementById("journal-close-btn");
+            if (journalCloseBtn) {
+                journalCloseBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    document.getElementById("journal-overlay").classList.add("hidden");
+                });
+            }
+
+            const settingsBtn = document.getElementById("menu-settings-btn");
+            if (settingsBtn) {
+                settingsBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    document.getElementById("settings-overlay").classList.remove("hidden");
+                });
+            }
+
+            const settingsCloseBtn = document.getElementById("settings-close-btn");
+            if (settingsCloseBtn) {
+                settingsCloseBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    document.getElementById("settings-overlay").classList.add("hidden");
+                });
+            }
+
+            const settingsExitBtn = document.getElementById("settings-exit-btn");
+            if (settingsExitBtn) {
+                settingsExitBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    document.getElementById("settings-overlay").classList.add("hidden");
+                });
+            }
+
+            const sfxBtn = document.getElementById("toggle-sfx-btn");
+            if (sfxBtn) {
+                sfxBtn.addEventListener("click", () => {
+                    Sound.sfxEnabled = !Sound.sfxEnabled;
+                    sfxBtn.textContent = Sound.sfxEnabled ? "ON" : "OFF";
+                    sfxBtn.className = `px-4 py-2 text-xs font-bold uppercase rounded-lg transition ${Sound.sfxEnabled ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-500 border border-slate-700'}`;
+                    Sound.playClick();
+                });
+            }
+
+            const musicBtn = document.getElementById("toggle-music-btn");
+            if (musicBtn) {
+                musicBtn.addEventListener("click", () => {
+                    Sound.musicEnabled = !Sound.musicEnabled;
+                    musicBtn.textContent = Sound.musicEnabled ? "ON" : "OFF";
+                    musicBtn.className = `px-4 py-2 text-xs font-bold uppercase rounded-lg transition ${Sound.musicEnabled ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-500 border border-slate-700'}`;
+                    Sound.playClick();
+                    if (Sound.musicEnabled) {
+                        Sound.startAmbientWave();
+                    } else {
+                        Sound.stopAmbientWave();
+                    }
+                });
+            }
+
+            const resetBtn = document.getElementById("menu-reset-btn");
+            if (resetBtn) {
+                resetBtn.addEventListener("click", () => {
+                    Sound.playClick();
+                    document.getElementById("confirm-dialog").classList.remove("hidden");
+                });
+            }
+
+            const confirmNo = document.getElementById("confirm-no-btn");
+            if (confirmNo) {
+                confirmNo.addEventListener("click", () => {
+                    Sound.playClick();
+                    document.getElementById("confirm-dialog").classList.add("hidden");
+                });
+            }
+
+            const confirmYes = document.getElementById("confirm-yes-btn");
+            if (confirmYes) {
+                confirmYes.addEventListener("click", () => {
+                    Profile.resetToDefaults();
+                    Sound.playCoin();
+                    document.getElementById("confirm-dialog").classList.add("hidden");
+                    if (Engine) Engine.updateHUDStats();
+                    closeAllOverlays();
+                    document.getElementById("menu-overlay").classList.remove("hidden");
+                    document.getElementById("main-menu").classList.remove("hidden");
+                });
+            }
+
+            const claimBtn = document.getElementById("reward-claim-btn");
+            if (claimBtn) {
+                claimBtn.addEventListener("click", () => {
+                    Sound.playCoin();
+                    document.getElementById("catch-reward-overlay").classList.add("hidden");
+                    closeAllOverlays();
+                    document.getElementById("menu-overlay").classList.remove("hidden");
+                    document.getElementById("main-menu").classList.remove("hidden");
+                    
+                    if (Engine) {
+                        Engine.gameState = "MENU";
+                        Engine.masterBtn.disabled = false;
+                        Engine.updateActionButton("CAST LINE", "bg-gradient-to-r from-sky-500 to-indigo-600");
+                        Engine.updateHUDStats();
+                    }
+                });
+            }
+        }
+
+        function populateShopLists() {
+            try {
+                document.getElementById("shop-coins").textContent = Profile.coins;
+
+                const rodsPanel = document.getElementById("shop-rods-panel");
+                if (rodsPanel) {
+                    rodsPanel.innerHTML = "";
+                    FISHING_RODS.forEach(rod => {
+                        const isOwned = Profile.ownedRods.includes(rod.id);
+                        const isActive = Profile.activeRodId === rod.id;
+                        
+                        let btnHtml = "";
+                        if (isActive) {
+                            btnHtml = `<span class="px-4 py-2 bg-emerald-500/10 border border-emerald-400/40 text-emerald-400 text-xs font-bold uppercase rounded-xl">Equipped</span>`;
+                        } else if (isOwned) {
+                            btnHtml = `<button data-shop-action="equip" data-id="${rod.id}" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold uppercase rounded-xl transition cursor-pointer">Equip</button>`;
+                        } else {
+                            const canAfford = Profile.coins >= rod.cost;
+                            btnHtml = `<button data-shop-action="buy" data-id="${rod.id}" data-cost="${rod.cost}" ${canAfford ? '' : 'disabled'} class="px-4 py-2 ${canAfford ? 'bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} text-xs font-bold uppercase rounded-xl transition flex items-center gap-1 shadow">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                ${rod.cost}
+                            </button>`;
+                        }
+
+                        const rodVector = SHOP_VECTOR_ICONS[`rod_${rod.id}`] || SHOP_VECTOR_ICONS.rod_0;
+
+                        const card = `
+                            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-14 h-14 bg-slate-950 rounded-2xl border border-slate-850 flex items-center justify-center shadow-inner">
+                                        ${rodVector}
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <h3 class="font-bold text-slate-100 text-sm md:text-base">${rod.name}</h3>
+                                            <span class="text-[8px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-950 ${
+                                                rod.rarity === 'Common' ? 'text-slate-400' :
+                                                rod.rarity === 'Uncommon' ? 'text-amber-500' :
+                                                rod.rarity === 'Rare' ? 'text-teal-400' :
+                                                rod.rarity === 'Epic' ? 'text-orange-400' : 'text-pink-500 animate-pulse'
+                                            }">${rod.rarity}</span>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400 mt-0.5">Tension Strength: <span class="text-sky-400 font-bold">+${Math.round(rod.tensionTolerance * 100)}%</span></p>
+                                        <p class="text-[10px] text-slate-400">Reel Efficiency: <span class="text-emerald-400 font-bold">+${Math.round(rod.reelRate * 100)}%</span></p>
+                                    </div>
+                                </div>
+                                ${btnHtml}
+                            </div>
+                        `;
+                        rodsPanel.insertAdjacentHTML("beforeend", card);
+                    });
+                }
+
+                const baitsPanel = document.getElementById("shop-baits-panel");
+                if (baitsPanel) {
+                    baitsPanel.innerHTML = "";
+                    BAIT_TYPES.forEach(bait => {
+                        const isWorm = bait.id === "worm";
+                        const isActive = Profile.activeBaitId === bait.id;
+                        const stock = Profile.ownedBaits[bait.id] || 0;
+
+                        let actionHtml = "";
+                        if (isActive) {
+                            actionHtml = `<span class="px-3.5 py-1.5 bg-emerald-500/10 border border-emerald-400/40 text-emerald-400 text-xs font-bold uppercase rounded-lg">Active</span>`;
+                        } else if (stock > 0 || isWorm) {
+                            actionHtml = `<button data-shop-action="equip" data-id="${bait.id}" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold uppercase rounded-lg transition cursor-pointer">Use</button>`;
+                        }
+
+                        let buyHtml = "";
+                        if (!isWorm) {
+                            const canAfford = Profile.coins >= bait.cost;
+                            buyHtml = `<button data-shop-action="buy" data-id="${bait.id}" data-cost="${bait.cost}" ${canAfford ? '' : 'disabled'} class="px-3.5 py-1.5 ${canAfford ? 'bg-slate-800 hover:bg-slate-700 text-yellow-400 border border-yellow-500/20 cursor-pointer' : 'bg-slate-900 text-slate-600 border border-slate-850 cursor-not-allowed'} text-xs font-bold uppercase rounded-lg transition flex items-center gap-1 shadow">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                Buy (+5)
+                            </button>`;
+                        }
+
+                        const baitVector = SHOP_VECTOR_ICONS[`bait_${bait.id}`] || SHOP_VECTOR_ICONS.bait_worm;
+
+                        const card = `
+                            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-14 h-14 bg-slate-950 rounded-2xl border border-slate-850 flex items-center justify-center shadow-inner">
+                                        ${baitVector}
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <h3 class="font-bold text-slate-100 text-sm md:text-base">${bait.name}</h3>
+                                            <span class="text-[9px] px-1.5 py-0.5 bg-slate-950 text-slate-400 font-bold rounded-md">Stock: ${isWorm ? '∞' : stock}</span>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400 mt-1">${bait.description}</p>
+                                        <p class="text-[10px] text-teal-400/80 font-bold mt-0.5">Epic Attract: +${Math.round(bait.epicBonus * 100)}%</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 justify-end items-center border-t border-slate-800/50 md:border-t-0 pt-2.5 md:pt-0">
+                                    ${actionHtml}
+                                    ${buyHtml}
+                                </div>
+                            </div>
+                        `;
+                        baitsPanel.insertAdjacentHTML("beforeend", card);
+                    });
+                }
+            } catch (e) {
+                console.error("Shop builder intercepted exception: ", e);
+            }
+        }
+
+        window.equipRod = function(rodId) {
+            Profile.activeRodId = rodId;
+            Profile.save();
+            Sound.playCoin();
+            populateShopLists();
+            if (Engine) Engine.updateHUDStats();
+        };
+
+        window.buyRod = function(rodId, cost) {
+            if (Profile.coins >= cost) {
+                Profile.coins -= cost;
+                Profile.ownedRods.push(rodId);
+                Profile.activeRodId = rodId;
+                Profile.save();
+                Sound.playSuccess();
+                populateShopLists();
+                if (Engine) Engine.updateHUDStats();
+            }
+        };
+
+        window.equipBait = function(baitId) {
+            Profile.activeBaitId = baitId;
+            Profile.save();
+            Sound.playCoin();
+            populateShopLists();
+            if (Engine) Engine.updateHUDStats();
+        };
+
+        window.buyBait = function(baitId, cost) {
+            if (Profile.coins >= cost) {
+                Profile.coins -= cost;
+                if (!Profile.ownedBaits[baitId]) {
+                    Profile.ownedBaits[baitId] = 0;
+                }
+                Profile.ownedBaits[baitId] += 5; 
+                Profile.activeBaitId = baitId; 
+                Profile.save();
+                Sound.playSuccess();
+                populateShopLists();
+                if (Engine) Engine.updateHUDStats();
+            }
+        };
+
+        function populateJournalLists() {
+            try {
+                const list = document.getElementById("journal-list");
+                if (list) {
+                    list.innerHTML = "";
+
+                    let speciesCaughtCount = 0;
+                    const totalSpecies = FISH_DATABASE.length;
+
+                    FISH_DATABASE.forEach(fish => {
+                        const entry = Profile.caughtRegistry[fish.id];
+                        const caught = !!entry;
+
+                        if (caught) speciesCaughtCount++;
+
+                        const card = `
+                            <div class="bg-slate-900 border ${caught ? 'border-emerald-500/20' : 'border-slate-850 opacity-60'} rounded-2xl p-4 flex items-center justify-between gap-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-slate-950 rounded-xl flex items-center justify-center shadow-inner overflow-hidden">
+                                        <svg class="w-10 h-10" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M25,45 L10,35 L12,50 L10,65 L25,55 Z" fill="${caught ? fish.color : '#1e293b'}" stroke="${caught ? '#ffffff' : '#475569'}" stroke-width="${caught ? '1.5' : '1'}" />
+                                            <path d="M55,35 C48,22 35,24 35,24 C35,24 48,32 52,35 Z" fill="${caught ? fish.color : '#1e293b'}" opacity="0.9" />
+                                            <path d="M78,50 C65,32 38,35 25,45 C20,47 15,49 15,50 C15,51 20,53 25,55 C38,65 65,68 78,50 Z" fill="${caught ? fish.color : '#1e293b'}" stroke="${caught ? '#ffffff' : '#475569'}" stroke-width="${caught ? '1.5' : '1'}" />
+                                            <path d="M65,42 Q60,50 65,58" stroke="${caught ? 'rgba(255,255,255,0.4)' : 'rgba(71, 85, 105, 0.4)'}" stroke-width="2" stroke-linecap="round" />
+                                            <circle cx="72" cy="46" r="3.5" fill="${caught ? '#ffffff' : '#475569'}" />
+                                            <circle cx="73" cy="46" r="1.5" fill="${caught ? '#090d16' : '#1e293b'}" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-1.5">
+                                            <h3 class="font-bold text-sm ${caught ? 'text-white' : 'text-slate-500 font-normal'}">${caught ? fish.name : 'Unknown Species'}</h3>
+                                            ${caught ? `<span class="text-[8px] uppercase tracking-wider px-1.5 py-0.5 bg-slate-950 text-slate-400 rounded">${fish.rarity}</span>` : ''}
+                                        </div>
+                                        <p class="text-[10px] text-slate-400 mt-1">
+                                            ${caught 
+                                                ? `Caught Count: <strong class="text-sky-400">${entry.count}</strong> | Largest: <strong class="text-emerald-400">${entry.maxWeight} kg</strong>` 
+                                                : 'Undiscovered Species'}
+                                        </p>
+                                    </div>
+                                </div>
+                                ${caught ? `
+                                    <div class="text-right">
+                                        <p class="text-[9px] uppercase text-slate-400/80 font-bold">Total Coins</p>
+                                        <p class="text-sm font-bold text-yellow-400">+${entry.totalEarnings}</p>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                        list.insertAdjacentHTML("beforeend", card);
+                    });
+
+                    document.getElementById("journal-count").textContent = `${speciesCaughtCount} / ${totalSpecies}`;
+                    const completionPercent = Math.round((speciesCaughtCount / totalSpecies) * 100);
+                    document.getElementById("journal-completion").textContent = `${completionPercent}%`;
+                }
+            } catch (e) {
+                console.error("Journal builder intercepted exception: ", e);
+            }
+        }
+    </script>
+</body>
+</html>
